@@ -12,6 +12,10 @@
 // opened worksheet and every added file goes into the library (library.ts), which is what
 // #include and #read resolve against. Files a worksheet writes are added to the library and
 // downloaded when their content changes.
+//
+// The desktop app (src/desktop) gives the same code native pickers and real paths: a DiskHandle
+// stands in for the browser's file handle, recent files reopen from disk, and #write files are
+// written next to the worksheet instead of downloaded.
 
 import { replaceCStyleOperators } from './c-style';
 import { isSheetText, withMarker } from './sheet';
@@ -20,6 +24,8 @@ import type { FileLibrary } from './library';
 import { dbRequest, libraryPath, STORE_HANDLES } from './library';
 import { hostMode } from '../host/flag';
 import type { EngineFile } from './transport';
+import { isDesktop } from '../desktop/flag';
+import * as disk from '../desktop/disk';
 
 /** The parts of calcpad-web's TabManager this module uses. */
 export interface TabsLike {
@@ -58,7 +64,7 @@ const WORKSHEET_EXT = /\.(cpd|sheet)$/i;
 const ACCEPT_ALL = '.cpd,.sheet,.txt,.csv,.xlsx,.xlsm,.xmcd,.mcdx';
 const IMPORT_EXT = /\.(xmcd|mcdx)$/i;
 
-type Handle = FileSystemFileHandle;
+type Handle = FileSystemFileHandle | disk.DiskHandle;
 type RecentEntry = { path: string; name: string; time: number };
 
 interface PickerWindow {
@@ -66,7 +72,7 @@ interface PickerWindow {
     showSaveFilePicker?: (o?: unknown) => Promise<Handle>;
 }
 
-const picker = window as unknown as PickerWindow;
+const picker = (isDesktop ? disk : window) as unknown as PickerWindow;
 
 function readRecent(): RecentEntry[] {
     try {
@@ -178,11 +184,49 @@ export class WebFiles {
             const changed = await this.o.library.put(f.path, f.data);
             if (changed && hostMode) {
                 this.o.log('info', `#write: ${baseName(f.path)} is kept for this session only (the host owns the files).`);
+            } else if (isDesktop && !hostMode) {
+                // Every time, not only on a change: the copy on disk may have been edited or deleted since. Files are written
+                // only by a report or Write to Disk, never by the live preview, so this is no extra work while typing.
+                await this.writeBesideWorksheet(f);
             } else if (changed) {
                 download(baseName(f.path), f.data as BlobPart);
                 this.o.log('info', `#write: ${baseName(f.path)} downloaded and kept in the library.`);
             }
         }
+    }
+
+    /** Desktop: a #write file goes to the worksheet's folder (as in Calcpad's desktop app), or stays in the library for an unsaved one. */
+    private async writeBesideWorksheet(f: EngineFile): Promise<void> {
+        const tab = this.o.tabs().activeTab;
+        const handle = tab?.filePath ? this.handles.get(tab.filePath) : undefined;
+        const dir = handle instanceof disk.DiskHandle ? disk.diskDirName(handle.path) : null;
+        const parts = f.path.split('/').filter(Boolean);
+        if (!dir || !parts.length || parts.some(p => p === '..')) {
+            this.o.log('info', `#write: ${baseName(f.path)} is kept in the library. Save the worksheet to write its files next to it.`);
+            return;
+        }
+        const sep = dir.includes('\\') && !dir.includes('/') ? '\\' : '/';
+        const target = [dir, ...parts].join(sep);
+        try {
+            await disk.writeDisk(target, f.data);
+            this.o.log('info', `#write: ${target}`);
+        } catch (e) {
+            this.o.log('error', `#write: could not write ${target}: ${e instanceof Error ? e.message : String(e)}`);
+        }
+    }
+
+    /** Desktop: opens files from disk by path (command line, file association). */
+    async openPaths(paths: string[]): Promise<void> {
+        const items: { file: File; handle: Handle }[] = [];
+        for (const p of paths) {
+            const handle = new disk.DiskHandle(p);
+            try {
+                items.push({ file: await handle.getFile(), handle });
+            } catch (e) {
+                this.o.log('error', `Could not open ${p}: ${e instanceof Error ? e.message : String(e)}`);
+            }
+        }
+        await this.openFiles(items);
     }
 
     // ----- commands ------------------------------------------------------------------------
@@ -251,7 +295,8 @@ export class WebFiles {
     }
 
     async openRecent(entry: RecentEntry): Promise<void> {
-        const handle = this.handles.get(entry.path) ?? await dbRequest<Handle>(STORE_HANDLES, 'readonly', s => s.get(entry.path));
+        const stored = this.handles.get(entry.path) ?? await dbRequest<Handle | disk.DiskRecord>(STORE_HANDLES, 'readonly', s => s.get(entry.path));
+        const handle = disk.isDiskRecord(stored) ? (isDesktop ? new disk.DiskHandle(stored.diskPath) : undefined) : stored;
         if (handle) {
             try {
                 const h = handle as Handle & { requestPermission?: (o: unknown) => Promise<string> };
@@ -322,7 +367,8 @@ export class WebFiles {
 
     private async rememberHandle(path: string, handle: Handle): Promise<void> {
         this.handles.set(path, handle);
-        await dbRequest(STORE_HANDLES, 'readwrite', s => s.put(handle, path));
+        const record: FileSystemFileHandle | disk.DiskRecord = handle instanceof disk.DiskHandle ? { diskPath: handle.path } : handle;
+        await dbRequest(STORE_HANDLES, 'readwrite', s => s.put(record, path));
     }
 
     private addRecent(path: string): void {
@@ -415,10 +461,10 @@ body{display:flex;flex-direction:column}
             menu.appendChild(d);
         };
         const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl';
-        // Ctrl+O and Ctrl+N belong to the browser (main.ts), so only Save shows a shortcut.
+        // In a browser Ctrl+O and Ctrl+N belong to the browser (main.ts), so only Save shows a shortcut there.
         item('New sheet', () => newSheet(this.o.tabs()));
         item('New Calcpad worksheet', () => this.newWorksheet());
-        item('Open...', () => void this.open());
+        item('Open...', () => void this.open(), isDesktop ? `${mod}+O` : '');
         if (this.o.importer) item('Import worksheet...', () => void this.o.importer!.pick());
         if (this.o.sheetImport) item('Import spreadsheet...', () => void this.o.sheetImport!.pick());
         if (this.o.openSamples) item('Samples...', () => this.o.openSamples!());

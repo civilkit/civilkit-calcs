@@ -16,3 +16,6 @@ node_modules/
 # What's new page: the recorded clips are not committed (see docs/DEPLOY.md)
 /web/calcpad-web/whats-new/clips/
 /web/calcpad-web/public/whats-new/clips/
+# desktop/: the Tauri build and the schemas it generates
+/desktop/target/
+/desktop/gen/

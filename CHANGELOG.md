@@ -11,6 +11,9 @@ under "Crates" at the end, on plain 0.x semver, and are tagged `<crate-name>-v<v
 
 ## [Unreleased]
 
+### Added
+- **Desktop app** - CivilKit Calcs as a program for Windows, macOS and Linux (`desktop/`, Tauri 2). It is the same app as in the browser, with the engine on the computer: Open and Save use the system's dialogs and save in place, recent files reopen from disk, files a worksheet writes (`#write`, `#append`) go next to it, exports ask where to save, links open in the system browser, and the window asks before it closes with unsaved changes. Double-clicking a `.cpd` or `.sheet` file opens it. Installers are built by `.github/workflows/desktop.yml`; they are not code-signed yet.
+
 ## [26.11.4] - 2026-11-16
 
 ### Added

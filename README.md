@@ -37,6 +37,7 @@ this project is a free alternative and is not affiliated with or endorsed by it.
 * **Reports:** Word, Excel (with native charts), PDF through print and standalone HTML, with manual page breaks.
 * **Import worksheets:** drop a `.xmcd` or `.mcdx` file on the page to convert it locally, with a report of what did not convert ([docs/worksheet-import.md](docs/worksheet-import.md)).
 * **Samples and templates:** more than 150 worksheets and fill-in templates, grouped and searchable, with a preview.
+* **Desktop app:** the same app as a program for Windows, macOS and Linux, with native open and save, files a worksheet writes put next to it, and `.cpd` and `.sheet` files opening from the file manager ([docs/desktop.md](docs/desktop.md)).
 * **Installable and offline:** a web app manifest and service worker let the page install on a phone or desktop and calculate without a connection.
 * **Interface languages:** the ribbon, settings and menus can be shown in Spanish, Portuguese, French, German or Chinese (Simplified), with a number format setting for comma decimals. The translations are machine drafts that no native speaker has reviewed yet ([translations/README.md](web/calcpad-web/translations/README.md)).
 * **Interactive panels:** a Python block can define sliders, number boxes, buttons and drop-downs that redraw charts, tables, Markdown and tabs in place, without recalculating the sheet; `@ui.manipulate` is the short form, a slider can be tied to a sheet input, and the values are saved with the file.
@@ -104,6 +105,7 @@ with `civilkit-calcs-engine = "0.1"` in `Cargo.toml`. The crates have their own 
 * `calcpad-sheet` and `calcpad-sheet-wasm`: the sheet syntax compiler and its binding.
 * `web/`: the web app. `web/calcpad-frontend` is the shared frontend, `web/calcpad-web` the page
   (Vue, Monaco), `web/e2e` the browser checks.
+* `desktop/`: the desktop app, a Tauri 2 window around the same build ([docs/desktop.md](docs/desktop.md)).
 * `tools/`: generators, the test runner, `build_wasm.sh`, `set_version.mjs`.
 * `docs/`: [DEPLOY.md](docs/DEPLOY.md), the model-bindings specification and
   [the foreign worksheet importer](docs/worksheet-import.md).
@@ -145,6 +147,10 @@ runs from any folder of any static host. To build for a fixed path, set the base
 `CALCS_BASE=/calcs/ npm run build` (see [docs/DEPLOY.md](docs/DEPLOY.md)).
 
 The command line engine: `cargo build --release`, then `target/release/Cli input.cpd output.html`.
+
+The desktop app (Windows, macOS, Linux) is the same build in a Tauri window, with native open and save:
+`cd desktop && npm install && npm run build` after the steps above; installers land in
+`desktop/target/release/bundle/`. See [docs/desktop.md](docs/desktop.md).
 
 ## Tests
 

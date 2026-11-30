@@ -1,0 +1,114 @@
+# Desktop installers (desktop/, Tauri 2) for Windows, macOS and Linux.
+#
+# A tag v* builds all three and attaches them to a draft GitHub release named after the tag. A push or pull request
+# that changes the desktop app, and "Run workflow", build them as workflow artifacts only. The wasm modules are the same on every platform, so they are built
+# once and shared. See docs/desktop.md.
+name: Desktop
+
+on:
+  push:
+    tags: ['v*']
+    branches: ['**']
+    paths:
+      - 'desktop/**'
+      - 'web/calcpad-web/src/desktop/**'
+      - '.github/workflows/desktop.yml'
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - 'web/calcpad-web/src/desktop/**'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wasm:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: wasm-bindgen CLI (the version in Cargo.lock)
+        run: |
+          v=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')
+          echo "wasm-bindgen $v"
+          curl -sSfL "https://github.com/rustwasm/wasm-bindgen/releases/download/$v/wasm-bindgen-$v-x86_64-unknown-linux-musl.tar.gz" | tar xz
+          echo "$PWD/wasm-bindgen-$v-x86_64-unknown-linux-musl" >> "$GITHUB_PATH"
+      - name: binaryen (wasm-opt)
+        run: sudo apt-get update && sudo apt-get install -y binaryen
+      - run: sh tools/build_wasm.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasm
+          path: web/calcpad-web/public/wasm
+          retention-days: 3
+
+  app:
+    needs: wasm
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            args: ''
+          - os: windows-latest
+            args: ''
+          - os: macos-latest
+            args: '--target universal-apple-darwin'
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: wasm
+          path: web/calcpad-web/public/wasm
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            desktop/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop
+      - name: Linux webview libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - run: npm ci
+        working-directory: web
+      - run: npm run build -w calcpad-frontend
+        working-directory: web
+      - run: npm ci
+        working-directory: desktop
+      # tauri.conf.json's beforeBuildCommand builds web/calcpad-web with --mode desktop.
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: desktop
+          args: ${{ matrix.args }}
+          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+          releaseName: ${{ startsWith(github.ref, 'refs/tags/') && format('CivilKit Calcs {0}', github.ref_name) || '' }}
+          releaseBody: 'Desktop installers for Windows, macOS and Linux. The changes are in CHANGELOG.md.'
+          releaseDraft: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os }}
+          path: |
+            desktop/target/release/bundle/
+            desktop/target/universal-apple-darwin/release/bundle/
+          if-no-files-found: error
