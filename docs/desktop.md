@@ -61,5 +61,11 @@ The release program driven by `tauri-driver` and `WebKitWebDriver`, with a works
 the app starts on the wasm engine with no service worker, the worksheet opens in a tab with its text from disk,
 the results show `b = a·3 = 2·3 = 6`, Write to Disk puts `#write M to out.csv` next to the worksheet (twice in a
 row, with the same content), Ctrl+S saves the edited text in place and clears the marker, the window title follows the
-document, and the recent file is kept by its path. Not checked yet: Windows and macOS, the native dialogs themselves
-(they cannot be driven), the close prompt, and Python blocks in WebKit.
+document, and the recent file is kept by its path. The same 14 checks passed on the x86_64 AppImage built by CI
+(run 46517910193, which also built Windows, macOS and ARM64 Linux). Not checked yet: running on Windows and macOS,
+the native dialogs themselves (they cannot be driven), the close prompt, and Python blocks in WebKit.
+
+**One WebKit on Linux at a time.** The AppImage carries the WebKitGTK of Ubuntu 22.04; the `.deb` and `.rpm` use the
+system's. Both keep their data in the same folder (`~/.local/share/io.civilkit.calcs`), and an older WebKit cannot
+open the IndexedDB a newer one wrote: the AppImage started after a `.deb` on a newer system runs, but without the
+library and the recent files' paths (`library.ts` falls back to memory). Settings in localStorage are kept.
