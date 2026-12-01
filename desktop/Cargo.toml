@@ -1,0 +1,31 @@
+[package]
+name = "civilkit-calcs-desktop"
+# The app's version is tauri.conf.json's, which reads web/calcpad-web/package.json (tools/set_version.mjs sets it).
+version = "0.0.0"
+edition = "2021"
+license = "MIT"
+description = "CivilKit Calcs desktop app: a Tauri window around the browser build"
+publish = false
+
+# Its own workspace, not a member of the root one: the root's `cargo build` and `cargo test` stay free of
+# Tauri and the system webview libraries. Built with `npm run build` here (docs/desktop.md).
+[workspace]
+
+[[bin]]
+name = "civilkit-calcs"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2.5", features = [] }
+
+[dependencies]
+# Minor versions follow the @tauri-apps packages in web/package-lock.json (the Tauri CLI refuses a mismatch).
+tauri = { version = "2.12", features = [] }
+tauri-plugin-dialog = "2.8"
+tauri-plugin-opener = "2.7"
+percent-encoding = "2"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

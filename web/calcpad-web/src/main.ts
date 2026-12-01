@@ -97,15 +97,20 @@ import { onNumberFormatChanged } from './wasm/number-format';
 import { mountRibbon } from './wasm/ribbon';
 import type { WebFiles } from './wasm/web-files';
 import { installBeforeUnloadGuard, titleWithUnsavedMark } from './services/unsaved-guard';
+import { isDesktop } from './desktop/flag';
 
-/** Runtime check: are we running inside a Tauri webview? */
-const isTauri = typeof (window as any).__TAURI_INTERNALS__ !== 'undefined';
+/**
+ * Upstream CalcpadCE's desktop path: a Tauri window around a .NET Calcpad.Server (services/server-manager.ts,
+ * services/tauri-bridge.ts). Never taken here. The CivilKit desktop app (desktop/) runs the browser path with the
+ * wasm engine, and src/desktop gives it native files and links; `isDesktop` tells that app apart.
+ */
+const isTauri = false as boolean;
 if (!isTauri) (window as any).calcpadEngine = installWasmTransport();
 
 // In a browser, the shortcuts the browser and the system own are not ours: Cmd/Ctrl+L (address bar), D, R, N, O, P, T, W, Q,
 // 1-9 (tab switching), zoom and Shift+V. The editor never sees them, so nothing here claims them and the browser's own action runs.
 // Save (S) stays ours. The desktop app keeps its own bindings.
-if (!isTauri) {
+if (!isTauri && !isDesktop) {
     const browserOwned = new Set(['KeyL', 'KeyD', 'KeyR', 'KeyN', 'KeyO', 'KeyP', 'KeyT', 'KeyW', 'KeyQ', 'KeyJ', 'Backquote', 'Equal', 'Minus',
         'Digit0', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9']);
     window.addEventListener('keydown', (e) => {
@@ -1078,7 +1083,7 @@ async function bootstrap(): Promise<void> {
         // Word wrap (Alt+Z) + duplicate line (Ctrl+D, desktop app only) per editor. Ctrl+D
         // overrides Monaco's default "add selection to next find match".
         ed.addCommand(monaco.KeyMod.Alt | monaco.KeyCode.KeyZ, toggleWordWrap);
-        if (isTauri) {
+        if (isTauri || isDesktop) {
             ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyD, () => {
                 ed.trigger('keyboard', 'editor.action.copyLinesDownAction', null);
             });
@@ -1112,7 +1117,7 @@ async function bootstrap(): Promise<void> {
         ed.addAction({
             id: 'calcpad.focusPreviewToLine',
             label: 'Show Line in Results',
-            keybindings: isTauri ? [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Backquote] : [],
+            keybindings: isTauri || isDesktop ? [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Backquote] : [],
             contextMenuGroupId: 'navigation',
             contextMenuOrder: 1.5,
             run: () => syncPreviewToCursorFor(group, true),
@@ -1743,12 +1748,12 @@ async function bootstrap(): Promise<void> {
         if (!EXTERNAL_LINK_SCHEMES.test(url)) return;
         const isFile = /^file:/i.test(url);
         // A browser cannot act on a file:// URL, so there is nothing to offer.
-        if (isFile && !isTauri) return;
+        if (isFile && !isTauri && !isDesktop) return;
         try {
             // A malformed file: URL from the worksheet throws here and is reported below.
             const target = isFile ? fileUrlToPath(url) : url;
             if (!(await appInstance.showOpenLink(target, isFile ? 'file' : 'browser'))) return;
-            if (isTauri) {
+            if (isTauri || isDesktop) {
                 const opener = await import('@tauri-apps/plugin-opener');
                 if (isFile) await opener.openPath(target);
                 else await opener.openUrl(url);
@@ -2368,7 +2373,13 @@ async function bootstrap(): Promise<void> {
     // calcpad-rs: open, save, recent files, print and the #include/#read library in the browser.
     if (!isTauri) mountRibbon(webFiles = installWebFiles((window as any).calcpadEngine, { tabs: () => (window as any).calcpadTabs, appendOutput: (l, m) => appInstance.appendOutput(l, m), bridge: activeBridge, showSidebarTab: (id: string) => sidebarInstance.switchTab?.(id) }), { app: appInstance, bridge: activeBridge, showSidebarTab: (id: string) => sidebarInstance.switchTab?.(id) });
     // The browser keeps no copy of unsaved text across a reload, so ask before the page goes.
-    if (!isTauri && !hostMode) installBeforeUnloadGuard(() => [...groups.values()].some(g => g.tabs.anyDirty()));   // host mode: the host holds the text, nothing is lost by leaving
+    if (isDesktop) {
+        // The desktop window asks before it closes instead (src/desktop/shell.ts), and opens the files it was given.
+        const { installDesktopShell, openRequestedFiles } = await import('./desktop/shell');
+        installDesktopShell({ isDirty: () => [...groups.values()].some(g => g.tabs.anyDirty()) });
+        const files = webFiles;
+        if (files) void openRequestedFiles(paths => files.openPaths(paths)).catch(e => appInstance.appendOutput('error', `Could not open the files given at start: ${describeError(e)}`));
+    } else if (!isTauri && !hostMode) installBeforeUnloadGuard(() => [...groups.values()].some(g => g.tabs.anyDirty()));   // host mode: the host holds the text, nothing is lost by leaving
 
     // Host mode: the document in and out over postMessage (src/host/host.ts, docs/embedding.md "Host mode (full app)").
     if (hostMode) {
@@ -3490,8 +3501,9 @@ bootstrap().catch((err) => {
 });
 
 // Offline use: sw.js (written at build time by pwa-plugin.ts) caches the whole build.
-// `?nosw` skips it, which is what the browser checks use.
-if (import.meta.env.PROD && import.meta.env.VITE_PLATFORM === 'web' && 'serviceWorker' in navigator && !location.search.includes('nosw')) {
+// `?nosw` skips it, which is what the browser checks use. The desktop build has none: its files are on disk and
+// an update is a new install, so a cache could only serve an old build after one.
+if (import.meta.env.PROD && import.meta.env.VITE_PLATFORM === 'web' && import.meta.env.VITE_DESKTOP !== '1' && 'serviceWorker' in navigator && !location.search.includes('nosw')) {
     const registerWorker = () => {
         navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`)
             .then(reg => watchForUpdates(reg))   // host mode: the notice becomes civilkit-update-available (update-notice.ts)
