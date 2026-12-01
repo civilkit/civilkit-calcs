@@ -1,14 +1,14 @@
 # Desktop installers (desktop/, Tauri 2) for Windows, macOS and Linux.
 #
-# A tag v* builds all three and attaches them to a draft GitHub release named after the tag. A push or pull request
-# that changes the desktop app, and "Run workflow", build them as workflow artifacts only. The wasm modules are the same on every platform, so they are built
-# once and shared. See docs/desktop.md.
+# A tag v* builds all three and attaches them to a draft GitHub release named after the tag. A push to main or a pull
+# request that changes the desktop app, and "Run workflow", build them as workflow artifacts only. The wasm modules are
+# the same on every platform, so they are built once and shared. See docs/desktop.md.
 name: Desktop
 
 on:
   push:
     tags: ['v*']
-    branches: ['**']
+    branches: [main]
     paths:
       - 'desktop/**'
       - 'web/calcpad-web/src/desktop/**'
@@ -115,7 +115,7 @@ jobs:
           releaseName: ${{ startsWith(github.ref, 'refs/tags/') && format('CivilKit Calcs {0}', github.ref_name) || '' }}
           releaseBody: 'Desktop installers for Windows, macOS and Linux. The changes are in CHANGELOG.md.'
           releaseDraft: true
-      # The AppImage on its own, named as the other gntech apps name theirs: civilkit-calcs-X.Y.Z-linux-<arch>.AppImage.
+      # The AppImage on its own, with the version and architecture in its name: civilkit-calcs-X.Y.Z-linux-<arch>.AppImage.
       - name: AppImage
         if: runner.os == 'Linux'
         run: |

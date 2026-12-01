@@ -24,8 +24,8 @@ webview libraries. Its version is `web/calcpad-web/package.json`'s (`tauri.conf.
 `tools/set_version.mjs` already sets.
 
 Installers for Windows (MSI and NSIS), macOS (a universal `.dmg`) and Linux (`.deb`, `.rpm`, AppImage) are built by
-`.github/workflows/desktop.yml`: a `v*` tag attaches them to a draft release, and "Run workflow" keeps them as
-workflow artifacts. They are not code-signed yet, so Windows SmartScreen and macOS Gatekeeper warn on first start.
+`.github/workflows/desktop.yml`: a `v*` tag attaches them to a draft release; a pull request or push to `main` that
+changes the desktop app, and "Run workflow", keep them as workflow artifacts. They are not code-signed yet, so Windows SmartScreen and macOS Gatekeeper warn on first start.
 
 ## What differs from the browser
 
