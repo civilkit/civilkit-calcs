@@ -1755,7 +1755,14 @@ async function bootstrap(): Promise<void> {
             if (!(await appInstance.showOpenLink(target, isFile ? 'file' : 'browser'))) return;
             if (isTauri || isDesktop) {
                 const opener = await import('@tauri-apps/plugin-opener');
-                if (isFile) await opener.openPath(target);
+                if (isFile) {
+                    // A link in a worksheet must not start a program or script, even after a yes.
+                    if (isDesktop && !(await (await import('@tauri-apps/api/core')).invoke<boolean>('may_open_path', { path: target }))) {
+                        appInstance.appendOutput('error', `Not opened: ${target} is a program or script.`);
+                        return;
+                    }
+                    await opener.openPath(target);
+                }
                 else await opener.openUrl(url);
             } else {
                 window.open(url, '_blank', 'noopener,noreferrer');

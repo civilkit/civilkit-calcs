@@ -1,5 +1,7 @@
-// Files on disk in the desktop app: reading and writing go through two commands of the Rust
-// shell (desktop/src/main.rs: read_file, write_file), the pickers through Tauri's dialog plugin.
+// Files on disk in the desktop app: reading and writing go through commands of the Rust shell
+// (desktop/src/main.rs: read_file, write_file), the pickers through its pick_open and pick_save.
+// The shell only reads and writes what the user chose in one of those dialogs (or the system asked
+// it to open), so a path made up by the page is refused there.
 //
 // DiskHandle has the part of FileSystemFileHandle that web-files.ts uses (name, getFile,
 // createWritable), so opening, saving in place and recent files work as they do in a browser
@@ -73,16 +75,14 @@ class Cancelled extends Error {
 }
 
 export async function showOpenFilePicker(o: { multiple?: boolean; types?: PickerType[] } = {}): Promise<DiskHandle[]> {
-    const { open } = await import('@tauri-apps/plugin-dialog');
-    const picked = await open({ multiple: !!o.multiple, directory: false, filters: filtersOf(o.types) });
-    const paths = picked === null ? [] : Array.isArray(picked) ? picked : [picked];
+    const paths = await invoke<string[]>('pick_open', { multiple: !!o.multiple, filters: filtersOf(o.types) });
     if (!paths.length) throw new Cancelled();
     return paths.map(p => new DiskHandle(p));
 }
 
-export async function showSaveFilePicker(o: { suggestedName?: string; types?: PickerType[] } = {}): Promise<DiskHandle> {
-    const { save } = await import('@tauri-apps/plugin-dialog');
-    const path = await save({ defaultPath: o.suggestedName, filters: filtersOf(o.types) });
+/** `beside`: the user is saving a worksheet, so files it writes (#write) may go next to it; an export is not given that. */
+export async function showSaveFilePicker(o: { suggestedName?: string; types?: PickerType[]; beside?: boolean } = {}): Promise<DiskHandle> {
+    const path = await invoke<string | null>('pick_save', { suggestedName: o.suggestedName ?? null, filters: filtersOf(o.types), beside: o.beside ?? true });
     if (!path) throw new Cancelled();
     return new DiskHandle(path);
 }
@@ -92,7 +92,7 @@ export async function saveDownload(name: string, data: Blob | Uint8Array | strin
     const ext = /\.([A-Za-z0-9]+)$/.exec(name)?.[1];
     let handle: DiskHandle;
     try {
-        handle = await showSaveFilePicker({ suggestedName: name, types: ext ? [{ description: `${ext.toUpperCase()} file`, accept: { '*/*': [`.${ext}`] } }] : [] });
+        handle = await showSaveFilePicker({ suggestedName: name, types: ext ? [{ description: `${ext.toUpperCase()} file`, accept: { '*/*': [`.${ext}`] } }] : [], beside: false });
     } catch {
         return null;
     }

@@ -36,7 +36,7 @@ plain browser behaves as the web app.
 |---|---|---|
 | Open, Save, Save As | File System Access API, else `<input type=file>` and a download | Native dialogs; files are read and written by path (`src/desktop/disk.ts` `DiskHandle`) |
 | Recent files | Handles in IndexedDB, when the browser has them | The path in IndexedDB; reopens from disk, or from the library if the file is gone |
-| `#write`, `#append` | Kept in the library, downloaded when the content changes | Written next to the worksheet, every time (an unsaved worksheet keeps them in the library) |
+| `#write`, `#append` | Kept in the library, downloaded when the content changes | Written next to the worksheet, every time, after the user allows it once per worksheet (an unsaved worksheet keeps them in the library) |
 | Downloads (exports, plots, library files) | Browser download | Save dialog (`src/desktop/shell.ts` patches `<a download>` of `blob:` and `data:` URLs) |
 | Links (`http`, `mailto`, `window.open`) | New tab | System browser; a `file:` link in a worksheet opens with the system's program, after the usual prompt |
 | Leaving with unsaved changes | `beforeunload` prompt | The window asks before it closes |
@@ -46,11 +46,19 @@ plain browser behaves as the web app.
 | Suite bar | Wide screens | None |
 | Files to open at start | `?sample=` | Command-line arguments, and `.cpd` and `.sheet` opened from the file manager (file association) |
 
-The Rust side has three commands: `read_file` and `write_file` (raw bytes, so no file-system plugin and no scope
-for reopened recent files) and `take_open_paths` (the files named at start; on macOS, files opened while the app runs
-also arrive as the `desktop://open-paths` event). Tauri's dialog and opener plugins do the rest; the window's
-permissions are in `desktop/capabilities/main.json`. `dragDropEnabled` is off in `tauri.conf.json` so that dropping a
-file reaches the page, as in the browser.
+The Rust side has these commands: `pick_open` and `pick_save` (the system's file dialogs), `read_file` and `write_file`
+(raw bytes, so no file-system plugin), `take_open_paths` (the files named at start; on macOS, files opened while the app
+runs also arrive as the `desktop://open-paths` event) and `may_open_path` (a link to a program or script is not opened).
+Tauri's dialog and opener plugins do the rest; the window's permissions are in `desktop/capabilities/main.json`.
+`dragDropEnabled` is off in `tauri.conf.json` so that dropping a file reaches the page, as in the browser.
+
+**File access.** The page never names a path of its own. `read_file` and `write_file` accept only a file the user chose
+in `pick_open` or `pick_save`, or the system asked the app to open (command line, file association), and, for `#write`,
+files below the folder of such a worksheet. Paths are made absolute and resolved through symlinks before they are checked,
+`..` is refused, and programs, scripts and dot-files are never written below a worksheet's folder. The grants are kept in
+`file-access.json` in the app's data folder, so recent files reopen after a restart. A worksheet that writes files with
+`#write` asks once, per worksheet and session, before the first one. Not yet done: a Content-Security-Policy
+(`csp` is `null`); it needs a run of the built app on each platform to find what the preview frames and the editor need.
 
 The `isTauri` branch in `main.ts`, `services/tauri-bridge.ts` and `services/server-manager.ts` are upstream
 CalcpadCE's desktop app (a .NET `Calcpad.Server` beside the window). They are not used: `isTauri` is `false`.

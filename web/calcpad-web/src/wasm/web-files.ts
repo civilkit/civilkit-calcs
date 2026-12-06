@@ -199,10 +199,16 @@ export class WebFiles {
     private async writeBesideWorksheet(f: EngineFile): Promise<void> {
         const tab = this.o.tabs().activeTab;
         const handle = tab?.filePath ? this.handles.get(tab.filePath) : undefined;
-        const dir = handle instanceof disk.DiskHandle ? disk.diskDirName(handle.path) : null;
+        const onDisk = handle instanceof disk.DiskHandle ? handle : null;
+        const dir = onDisk ? disk.diskDirName(onDisk.path) : null;
         const parts = f.path.split('/').filter(Boolean);
-        if (!dir || !parts.length || parts.some(p => p === '..')) {
+        // One plain relative path: no `..` or `.`, and no backslash, drive letter or NUL (a Windows separator is not split on above).
+        if (!onDisk || !dir || !parts.length || parts.some(p => p === '..' || p === '.' || /[\\:\0]/.test(p))) {
             this.o.log('info', `#write: ${baseName(f.path)} is kept in the library. Save the worksheet to write its files next to it.`);
+            return;
+        }
+        if (!(await this.mayWriteBeside(onDisk.path, dir, parts.join('/')))) {
+            this.o.log('info', `#write: ${baseName(f.path)} is kept in the library; writing files next to the worksheet was declined.`);
             return;
         }
         const sep = dir.includes('\\') && !dir.includes('/') ? '\\' : '/';
@@ -213,6 +219,21 @@ export class WebFiles {
         } catch (e) {
             this.o.log('error', `#write: could not write ${target}: ${e instanceof Error ? e.message : String(e)}`);
         }
+    }
+
+    /** Worksheets (by path) that may write next to themselves, as the user answered the first time in this session. */
+    private writeBeside = new Map<string, boolean>();
+
+    /** A worksheet writes files with #write on its own, so the first time per worksheet the user is asked. */
+    private async mayWriteBeside(worksheet: string, dir: string, example: string): Promise<boolean> {
+        const known = this.writeBeside.get(worksheet);
+        if (known !== undefined) return known;
+        const { ask } = await import('@tauri-apps/plugin-dialog');
+        const ok = await ask(`This worksheet writes files with #write, next to itself:\n\n${dir}\n(for example ${example})\n\nAllow it to write files there?`, {
+            title: 'Write files next to the worksheet', kind: 'warning', okLabel: 'Allow', cancelLabel: 'Keep in library',
+        });
+        this.writeBeside.set(worksheet, ok);
+        return ok;
     }
 
     /** Desktop: opens files from disk by path (command line, file association). */

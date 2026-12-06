@@ -20,8 +20,9 @@ on:
       - '.github/workflows/desktop.yml'
   workflow_dispatch:
 
+# Read-only by default; only the app job, which attaches installers to a draft release, may write.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: desktop-${{ github.ref }}
@@ -31,21 +32,23 @@ jobs:
   wasm:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
         with:
+          toolchain: stable
           targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: wasm-bindgen CLI (the version in Cargo.lock)
+        # From crates.io, whose index carries each crate's checksum, not an unverified release tarball.
         run: |
           v=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')
           echo "wasm-bindgen $v"
-          curl -sSfL "https://github.com/rustwasm/wasm-bindgen/releases/download/$v/wasm-bindgen-$v-x86_64-unknown-linux-musl.tar.gz" | tar xz
-          echo "$PWD/wasm-bindgen-$v-x86_64-unknown-linux-musl" >> "$GITHUB_PATH"
+          cargo install wasm-bindgen-cli --version "$v" --locked --root "$RUNNER_TEMP/wbg"
+          echo "$RUNNER_TEMP/wbg/bin" >> "$GITHUB_PATH"
       - name: binaryen (wasm-opt)
         run: sudo apt-get update && sudo apt-get install -y binaryen
       - run: sh tools/build_wasm.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: wasm
           path: web/calcpad-web/public/wasm
@@ -53,6 +56,8 @@ jobs:
 
   app:
     needs: wasm
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -73,22 +78,23 @@ jobs:
             args: '--target universal-apple-darwin'
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: wasm
           path: web/calcpad-web/public/wasm
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: |
             web/package-lock.json
             desktop/package-lock.json
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
         with:
+          toolchain: stable
           targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: desktop
       - name: Linux webview libraries
@@ -103,7 +109,7 @@ jobs:
       - run: npm ci
         working-directory: desktop
       # tauri.conf.json's beforeBuildCommand builds web/calcpad-web with --mode desktop.
-      - uses: tauri-apps/tauri-action@v0
+      - uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # linuxdeploy (the AppImage step) is an AppImage itself; CI machines often have no FUSE.
@@ -124,13 +130,13 @@ jobs:
           mkdir -p dist
           cp "$built" "dist/civilkit-calcs-$version-linux-${{ matrix.arch }}.AppImage"
           ls -l dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: runner.os == 'Linux'
         with:
           name: appimage-${{ matrix.arch }}
           path: dist/*.AppImage
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: desktop-${{ matrix.os }}
           # Only the finished installers: bundle/ also holds the AppDir and other working folders (hundreds of MB).
