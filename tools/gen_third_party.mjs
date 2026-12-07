@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// Writes THIRD_PARTY_LICENSES.md from `cargo metadata` (the crates in the build graph of the workspace) and
-// the lockfile of the web app (production packages). Licences are the declared SPDX expressions, not a legal review.
+// Writes THIRD_PARTY_LICENSES.md from `cargo metadata` (the crates in the build graph of the workspace, and those
+// the desktop app adds: desktop/ is a workspace of its own) and the lockfile of the web app (production packages).
+// Licences are the declared SPDX expressions, not a legal review.
 //   node tools/gen_third_party.mjs > THIRD_PARTY_LICENSES.md
+// It runs offline: fetch the crates first (`cargo fetch`, and `cargo fetch` in desktop/).
 import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -20,6 +22,19 @@ for (const m of [meta, metaNative]) {
     for (const p of m.packages) if (reach.has(p.id) && !members.has(p.id)) byId.set(`${p.name}@${p.version}`, p);
 }
 const crates = [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+
+// The desktop app (desktop/, Tauri): the crates it adds on any of its three platforms.
+const desktopById = new Map();
+for (const platform of ['x86_64-unknown-linux-gnu', 'x86_64-pc-windows-msvc', 'aarch64-apple-darwin']) {
+    const m = JSON.parse(execFileSync('cargo', ['metadata', '--offline', '--format-version', '1', '--filter-platform', platform], { cwd: join(root, 'desktop'), maxBuffer: 1 << 28 }).toString());
+    const own = new Set(m.workspace_members);
+    const reach = new Set();
+    const nodes = new Map(m.resolve.nodes.map(n => [n.id, n]));
+    const walk = (id) => { if (reach.has(id)) return; reach.add(id); for (const d of nodes.get(id)?.deps ?? []) if (d.dep_kinds.some(k => k.kind !== 'dev')) walk(d.pkg); };
+    for (const id of m.workspace_members) walk(id);
+    for (const p of m.packages) if (reach.has(p.id) && !own.has(p.id) && !byId.has(`${p.name}@${p.version}`)) desktopById.set(`${p.name}@${p.version}`, p);
+}
+const desktopCrates = [...desktopById.values()].sort((a, b) => a.name.localeCompare(b.name));
 
 // npm: production packages of the web workspace, from package-lock.json plus each package's own manifest.
 const lock = JSON.parse(readFileSync(join(root, 'web/package-lock.json'), 'utf8'));
@@ -45,7 +60,11 @@ function ok(l) {
     if (/ OR /.test(l)) return l.split(/ OR /).some(p => ok(p.replace(/[()]/g, '').trim()));
     return parts(l).every(p => PERMISSIVE.test(p) || p === 'LLVM-exception');
 }
-const flagged = [...crates.map(c => ({ kind: 'crate', name: c.name, version: c.version, license: c.license ?? 'UNKNOWN' })), ...npm.map(n => ({ kind: 'npm', ...n }))].filter(x => !ok(x.license));
+const flagged = [
+    ...crates.map(c => ({ kind: 'crate', name: c.name, version: c.version, license: c.license ?? 'UNKNOWN' })),
+    ...desktopCrates.map(c => ({ kind: 'crate (desktop app)', name: c.name, version: c.version, license: c.license ?? 'UNKNOWN' })),
+    ...npm.map(n => ({ kind: 'npm', ...n })),
+].filter(x => !ok(x.license));
 
 const out = [];
 out.push('# Third-party licences', '');
@@ -61,6 +80,11 @@ out.push(`## Rust crates in the build graph (${crates.length})`, '', '| Licence 
 for (const [l, n] of tally(crates.map(c => ({ license: c.license ?? 'UNKNOWN' })))) out.push(`| ${l} | ${n} |`);
 out.push('', '| Crate | Version | Licence |', '| --- | --- | --- |');
 for (const c of crates) out.push(`| ${c.name} | ${c.version} | ${c.license ?? 'UNKNOWN'} |`);
+out.push('', `## Rust crates the desktop app adds (${desktopCrates.length})`, '');
+out.push('The crates in the build graph of `desktop/` (Tauri) on Linux, Windows or macOS that the list above does not have.', '', '| Licence | Count |', '| --- | --- |');
+for (const [l, n] of tally(desktopCrates.map(c => ({ license: c.license ?? 'UNKNOWN' })))) out.push(`| ${l} | ${n} |`);
+out.push('', '| Crate | Version | Licence |', '| --- | --- | --- |');
+for (const c of desktopCrates) out.push(`| ${c.name} | ${c.version} | ${c.license ?? 'UNKNOWN'} |`);
 out.push('', `## npm packages in the web app (${npm.length}, production)`, '', '| Licence | Count |', '| --- | --- |');
 for (const [l, n] of tally(npm)) out.push(`| ${l} | ${n} |`);
 out.push('', '| Package | Version | Licence |', '| --- | --- | --- |');

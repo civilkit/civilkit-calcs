@@ -1,0 +1,15 @@
+{
+  "name": "civilkit-calcs-desktop",
+  "private": true,
+  "description": "CivilKit Calcs desktop app (Tauri 2) around the browser build in ../web",
+  "license": "MIT",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "icons": "tauri icon ../web/calcpad-web/public/icon-512.png"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "~2.13.0"
+  }
+}

@@ -5,11 +5,11 @@ import path from 'path';
 import { pwaPlugin } from './pwa-plugin';
 import { i18nPlugin } from './i18n-plugin';
 
-// Tauri picks up frontendDist from tauri.conf.json (../../calcpad-web/dist),
-// so the desktop build just needs vite's default outDir. VITE_SERVER_URL
-// still overrides the dev proxy target when developers point at an already-
-// running Calcpad.Server.
-export default defineConfig(() => ({
+// The desktop app (desktop/, Tauri) loads this same build made with `--mode desktop`
+// (`npm run build:desktop`). VITE_PLATFORM stays 'web' (calcpad-frontend picks its message
+// adapter by it); VITE_DESKTOP is '1', which leaves out the service worker and turns on
+// src/desktop (native open, save and links). See docs/desktop.md.
+export default defineConfig(({ mode }) => ({
     // calcpad-rs: relative asset URLs, so the static build runs from any folder of any host.
     // CALCS_BASE=/calcs/ gives absolute URLs under that path; the default is relative, so the build runs from any folder.
     base: process.env.CALCS_BASE || './',
@@ -26,6 +26,7 @@ export default defineConfig(() => ({
         'import.meta.env.VITE_APP_VERSION': JSON.stringify(resolveVersion()),
         'import.meta.env.VITE_UPSTREAM_VERSION': JSON.stringify(UPSTREAM_VERSION),
         'import.meta.env.VITE_PLATFORM': JSON.stringify('web'),
+        'import.meta.env.VITE_DESKTOP': JSON.stringify(mode === 'desktop' ? '1' : ''),
     },
     resolve: {
         alias: {
