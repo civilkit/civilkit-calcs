@@ -265,7 +265,8 @@ for (const f of langs) {
         if (tags(en[k]) !== tags(v)) fail(`${f}: ${k} has different markup from the English`);
         if (/^[a-z]*\.[\w.]*\.(label|title)$/.test(k) && v.length > en[k].length * 1.4 + 6 && en[k].length > 12) warn(`${f}: ${k} is ${Math.round((v.length / en[k].length) * 100)}% of the English length`);
     }
-    for (const k of Object.keys(cat)) if (/_(one|few|many|zero|two)$/.test(k) && !(`${k.replace(/_[a-z]+$/, '')}_other` in cat)) fail(`${f}: ${k} has no matching _other`);
+    // The engine messages (msg.*) are named after their English text, which can end in a plural word (Step_cannot_be_zero): not plurals.
+    for (const k of Object.keys(cat)) if (!k.startsWith('msg.') && /_(one|few|many|zero|two)$/.test(k) && !(`${k.replace(/_[a-z]+$/, '')}_other` in cat)) fail(`${f}: ${k} has no matching _other`);
     rows.push({ code, done, byArea, status: cat._meta?.reviewed_by ? `reviewed by ${cat._meta.reviewed_by}` : 'machine draft, unreviewed' });
 }
 

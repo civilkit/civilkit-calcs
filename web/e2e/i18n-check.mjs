@@ -70,7 +70,8 @@ if (dist) {
     check(await htmlLang(page) === 'en', 'the page language is en');
     const dlg = await openSettings(page);
     const options = await dlg.locator('#cprs-language-select option').allInnerTexts();
-    check(options.join('|') === 'English|Español (España)|Português (Brasil)|Français|Deutsch|简体中文', `the picker lists each language in its own name (${options.join(', ')})`);
+    check(options.join('|') === 'English|Español (España) (Spanish (Spain))|Português (Brasil) (Portuguese (Brazil))|Français (French)|Deutsch (German)|简体中文 (Chinese (Simplified))', `the picker lists each language in its own name with the English name beside it (${options.join(', ')})`);
+    check(!(await dlg.locator('[data-settings-section=language]').innerText()).includes('To go back to English'), 'in English the way-back hint is not needed');
     check(await dlg.locator('#cprs-language-select').inputValue() === 'en', 'the picker shows English');
     check(!(await dlg.innerText()).includes('[!!'), 'no pseudo-language text in English');
     check((await dlg.locator('[data-settings-section=language]').count()) === 1 && (await dlg.evaluate((d) => d.querySelector('.settings-container [role=tabpanel]').firstElementChild.getAttribute('data-settings-section'))) === 'language', 'Language is the first section of the Settings dialog (on its first tab)');
@@ -85,6 +86,10 @@ if (dist) {
     check(await dlg.locator('.search-input').getAttribute('placeholder') === 'Einstellungen durchsuchen...', 'the search placeholder is in German');
     check((await dlg.locator('#cprs-language-select').inputValue()) === 'de' && text.includes('Sprache der Oberfläche:'), 'the picker itself is in German and shows Deutsch');
     check(await stored(page) === 'de' && await htmlLang(page) === 'de', 'the choice is stored and the page language follows');
+    // Whatever language is chosen, the Language section keeps the English words so the choice can be undone.
+    const langSection = await dlg.locator('[data-settings-section=language]').innerText();
+    check(langSection.includes('Language') && langSection.includes('Interface language') && langSection.includes('choose English in this list'), 'in German the Language section still says Language, Interface language and how to go back to English');
+    check((await dlg.locator('#cprs-language-select option').allInnerTexts())[0] === 'English', 'English is the first choice in the picker in German');
     const tabs = await page.locator('[data-ribbon-tab]').allInnerTexts();
     check(tabs[0] === 'Mathematik' && tabs.includes('Berechnung') && tabs.includes('Textformatierung'), `the ribbon tabs are in German (${tabs.join(', ')})`);
     // a search by the German section title finds it; the English keywords still work
