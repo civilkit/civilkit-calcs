@@ -4,6 +4,7 @@ import type { CalcpadSettings } from 'calcpad-frontend/types/settings';
 import type { ExportVariant } from 'calcpad-frontend/types/api';
 import { mimeFromExtension, bytesToBase64 } from 'calcpad-frontend';
 import { setAppTheme, coerceAppTheme } from '../editor/app-theme';
+import { t } from '../i18n';
 import { serverOnlyMessage } from '../wasm/server-only';
 import { printHtml } from '../wasm/print';
 
@@ -106,7 +107,7 @@ export class MessageBridge extends BaseMessageBridge {
         }
         const notice = serverOnlyMessage(message?.type);
         if (notice == null) return false;
-        void this.showAlert('Not available in the browser', notice, 'info');
+        void this.showAlert(t('bridge.notAvailable'), notice, 'info');
         return true;
     }
 
@@ -123,7 +124,7 @@ export class MessageBridge extends BaseMessageBridge {
             body: JSON.stringify({ content, settings: buildApiSettings(this.settings), forPrint: true }),
         });
         if (!res.ok) {
-            void this.showAlert('Excel export', await res.text(), 'error');
+            void this.showAlert(t('bridge.excelExport'), await res.text(), 'error');
             return;
         }
         await this.saveExportedFile({
@@ -131,7 +132,7 @@ export class MessageBridge extends BaseMessageBridge {
             data: new Uint8Array(await res.arrayBuffer()),
             mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             extensions: ['xlsx'],
-            dialogTitle: 'Save Excel Workbook',
+            dialogTitle: t('bridge.saveExcel'),
         });
     }
 

@@ -2,6 +2,7 @@
 // three ways: the editor's context menu and Ctrl+Shift+E (Cmd+Shift+E on a Mac), the "= Formula" button
 // of the prose toolbar, and on a touch screen a small button under the selection. One edit, one undo step.
 import * as monaco from 'monaco-editor';
+import { t } from '../i18n';
 import { compileSheetNow } from '../wasm/sheet';
 import { SHEET_LANGUAGE } from './sheet-language';
 import { proseLines } from './prose-toolbar-monaco';
@@ -10,7 +11,7 @@ import { cpdPlace, sheetPlace, toFormula } from './to-formula';
 import type { FormulaEdit, FormulaPlace } from './to-formula';
 
 export const TO_FORMULA_ACTION = 'calcpad.toFormula';
-export const TO_FORMULA_TIP = 'Turn the selected expression into a formula line (Ctrl+Shift+E). In text it goes on a line of its own after the paragraph; in a calculation it is pulled out to a named line above.';
+export const toFormulaTip = (): string => t('toFormula.tip');
 
 let cacheModel: monaco.editor.ITextModel | null = null;
 let cacheVersion = -1;
@@ -59,7 +60,7 @@ export function convertSelectionToFormula(ed: monaco.editor.ICodeEditor): boolea
     if (!model || !e) {
         const pos = ed.getPosition();
         const msg = ed.getContribution('editor.contrib.messageController') as { showMessage?: (m: string, p: monaco.IPosition) => void } | null;
-        if (pos) msg?.showMessage?.('Select an expression on one line, such as w*L^2/8, in text or in a calculation.', pos);
+        if (pos) msg?.showMessage?.(t('toFormula.select'), pos);
         return false;
     }
     ed.pushUndoStop();
@@ -74,13 +75,13 @@ export function convertSelectionToFormula(ed: monaco.editor.ICodeEditor): boolea
 }
 
 /** The "= Formula" button for a toolbar; it never takes the focus from the editor. */
-export function formulaButton(ed: monaco.editor.ICodeEditor, label = '= Formula'): HTMLButtonElement {
+export function formulaButton(ed: monaco.editor.ICodeEditor, label = t('toFormula.button')): HTMLButtonElement {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'pt-formula';
     b.textContent = label;
-    b.title = TO_FORMULA_TIP;
-    b.setAttribute('aria-label', 'Convert the selection to a formula');
+    b.title = toFormulaTip();
+    b.setAttribute('aria-label', t('toFormula.aria'));
     b.addEventListener('mousedown', e => e.preventDefault());
     b.addEventListener('click', () => { convertSelectionToFormula(ed); });
     return b;
@@ -89,7 +90,7 @@ export function formulaButton(ed: monaco.editor.ICodeEditor, label = '= Formula'
 export function attachToFormula(ed: monaco.editor.IStandaloneCodeEditor): void {
     ed.addAction({
         id: TO_FORMULA_ACTION,
-        label: 'Convert Selection to Formula',
+        label: t('toFormula.action'),
         keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyE],
         precondition: 'editorHasSelection',
         contextMenuGroupId: '1_modification',

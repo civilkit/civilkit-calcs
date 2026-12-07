@@ -22,6 +22,7 @@
 import tokensCss from '../styles/civilkit-tokens.css?inline';
 import formCss from './form.css?inline';
 import embedCss from './embed.css?inline';
+import { t, tn } from '../i18n';
 import { installWasmTransport } from '../wasm/transport';
 import { compileSheet, isSheetText } from '../wasm/sheet';
 import { loadManifest, sampleSource, type Sample } from '../wasm/samples';
@@ -67,16 +68,16 @@ paintTheme();
 let docId = hostMode ? 'host' : sampleId;
 const openUrl = new URL(`./?sample=${encodeURIComponent(sampleId)}`, base).href;
 const root = el('div', { className: 'ce', 'data-mode': viewMode });
-const title = el('h1', { className: 'ce-title' }, 'Loading...');
+const title = el('h1', { className: 'ce-title' }, t('embed.loading'));
 if (hidden.has('title')) title.classList.add('ce-sr');
-const open = el('a', { className: 'ce-open', href: openUrl, target: '_blank', rel: 'noopener' }, 'Open in CivilKit Calcs', el('span', { className: 'ce-sr' }, ' (opens in a new tab)'));
+const open = el('a', { className: 'ce-open', href: openUrl, target: '_blank', rel: 'noopener' }, t('embed.open'), el('span', { className: 'ce-sr' }, ` ${t('embed.newTab')}`));
 const head = el('header', { className: 'ce-head' }, title, open);
 const note = el('div', { className: 'ce-note', role: 'note', hidden: true });
-const form = el('form', { className: 'ce-form', 'aria-label': 'Inputs', noValidate: true });
+const form = el('form', { className: 'ce-form', 'aria-label': t('embed.inputs'), noValidate: true });
 form.addEventListener('submit', (e) => e.preventDefault());
-const frame = el('iframe', { className: 'ce-frame', title: 'Results', sandbox: 'allow-scripts allow-popups allow-popups-to-escape-sandbox' } as never) as HTMLIFrameElement;
+const frame = el('iframe', { className: 'ce-frame', title: t('embed.results'), sandbox: 'allow-scripts allow-popups allow-popups-to-escape-sandbox' } as never) as HTMLIFrameElement;
 const status = el('p', { className: 'ce-status', role: 'status', 'aria-live': 'polite' });
-const results = el('section', { className: 'ce-results', 'aria-label': 'Results' }, frame, status);
+const results = el('section', { className: 'ce-results', 'aria-label': t('embed.results') }, frame, status);
 const body = el('div', { className: 'ce-body' });
 if (viewMode !== 'results') body.append(form);
 if (viewMode !== 'input') body.append(results);
@@ -114,7 +115,7 @@ const fieldOptions = {
 
 function buildForm(): void {
     form.replaceChildren();
-    if (!inputs.length) form.append(el('p', { className: 'ce-empty' }, 'This sheet has no inputs to change.'));
+    if (!inputs.length) form.append(el('p', { className: 'ce-empty' }, t('embed.noInputs')));
     for (const i of inputs) form.append(buildField(i, fieldOptions));
 }
 
@@ -178,18 +179,18 @@ async function render(): Promise<void> {
     if (running) { again = true; return; }
     running = true;
     results.setAttribute('aria-busy', 'true');
-    status.textContent = 'Calculating...';
+    status.textContent = t('embed.calculating');
     try {
         const res = await fetch(api('convert'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request()) });
         if (!res.ok) throw new Error(await res.text());
         const errors = JSON.parse(decodeURIComponent(res.headers.get('X-Calcpad-Errors') ?? '%5B%5D')) as { sourceLine?: number; message?: string }[];
         lastErrors = errors.slice(0, 50).map((e) => ({ line: typeof e.sourceLine === 'number' && e.sourceLine > 0 ? e.sourceLine : null, message: String(e.message ?? '').slice(0, 300) }));
         showResults(images(await res.text()));
-        status.textContent = errors.length ? `Calculated, with ${errors.length} error${errors.length === 1 ? '' : 's'} in the sheet.` : 'Calculated.';
+        status.textContent = errors.length ? tn('embed.calculatedErrors', errors.length) : t('embed.calculated');
         if (framed && !again) await postResults();
     } catch (err) {
-        status.textContent = 'The calculation failed.';
-        frame.srcdoc = `<p style="font:14px system-ui,sans-serif;color:#b00">The calculation failed: ${esc(String(err instanceof Error ? err.message : err)).slice(0, 400)}</p>`;
+        status.textContent = t('embed.failed');
+        frame.srcdoc = `<p style="font:14px system-ui,sans-serif;color:#b00">${esc(t('embed.failedWith', { reason: String(err instanceof Error ? err.message : err).slice(0, 400) }))}</p>`;
     } finally {
         running = false;
         results.removeAttribute('aria-busy');
@@ -295,7 +296,7 @@ window.addEventListener('message', (e) => {
         const c = checkLoad(d);
         if (!c.ok) {
             toHost({ type: 'civilkit-error', errors: [c.error] });
-            status.textContent = `The text was not loaded: ${c.error}`;
+            status.textContent = t('embed.notLoaded', { reason: c.error });
             return;
         }
         loading = loading.then(async () => {
@@ -350,9 +351,9 @@ async function useSource(text: string, promote = true): Promise<void> {
     note.hidden = !(py.length && !allowPython);
     if (!note.hidden) {
         note.append(
-            el('p', {}, `This sheet has ${py.length === 1 ? 'a Python block' : `${py.length} Python blocks`}. An embed does not run Python, so results that need it are missing here. `,
-                el('a', { href: openUrl, target: '_blank', rel: 'noopener' }, 'Open it in CivilKit Calcs'), ' to run it.'),
-            el('details', {}, el('summary', {}, 'Show the Python'), el('pre', {}, py.join('\n\n'))),
+            el('p', {}, `${tn('embed.python', py.length)} `,
+                el('a', { href: openUrl, target: '_blank', rel: 'noopener' }, t('embed.pythonOpen')), ` ${t('embed.pythonRun')}`),
+            el('details', {}, el('summary', {}, t('embed.pythonShow')), el('pre', {}, py.join('\n\n'))),
         );
     }
     const calcpad = sheet ? (await compileSheet(run)).text : run;
@@ -363,25 +364,25 @@ async function useSource(text: string, promote = true): Promise<void> {
 }
 
 function addEditor(): void {
-    const area = el('textarea', { className: 'ce-editor', spellcheck: false, value: source, rows: 12, 'aria-label': 'Sheet text' });
-    let t = 0;
+    const area = el('textarea', { className: 'ce-editor', spellcheck: false, value: source, rows: 12, 'aria-label': t('embed.sheetText') });
+    let pending = 0;
     area.addEventListener('input', () => {
-        window.clearTimeout(t);
-        t = window.setTimeout(async () => { await useSource(area.value); schedule(0); }, 400);
+        window.clearTimeout(pending);
+        pending = window.setTimeout(async () => { await useSource(area.value); schedule(0); }, 400);
     });
-    root.append(el('details', { className: 'ce-edit' }, el('summary', {}, 'Edit the sheet'), area,
-        el('p', { className: 'ce-hint' }, 'Changes stay in this page. Open in CivilKit Calcs for the full editor.')));
+    root.append(el('details', { className: 'ce-edit' }, el('summary', {}, t('embed.edit')), area,
+        el('p', { className: 'ce-hint' }, t('embed.editHint'))));
 }
 
 function fail(message: string): void {
     title.textContent = 'CivilKit Calcs';
     title.classList.remove('ce-sr');
-    body.replaceChildren(el('p', { className: 'ce-missing' }, message, ' ', el('a', { href: new URL('./embed/', base).href, target: '_blank', rel: 'noopener' }, 'See the samples that can be embedded.')));
+    body.replaceChildren(el('p', { className: 'ce-missing' }, message, ' ', el('a', { href: new URL('./embed/', base).href, target: '_blank', rel: 'noopener' }, t('embed.seeSamples'))));
 }
 
 async function start(): Promise<void> {
     if (hostMode) {
-        title.textContent = 'Waiting for the host';
+        title.textContent = t('embed.waiting');
         open.hidden = true;
         buildForm();
         postReady();
@@ -391,10 +392,10 @@ async function start(): Promise<void> {
         const m = await loadManifest();
         sample = m.samples.find((s) => s.id === sampleId) ?? null;
     } catch { /* fall through */ }
-    if (!sample) { fail(`There is no sample "${sampleId}".`); return; }
+    if (!sample) { fail(t('embed.noSample', { id: sampleId })); return; }
     title.textContent = sample.title;
     document.title = `${sample.title}: CivilKit Calcs`;
-    frame.title = `Results: ${sample.title}`;
+    frame.title = t('embed.resultsFor', { title: sample.title });
     const src = await sampleSource(sample);
     extraFiles = src.extraFiles;
     images = src.images;
@@ -409,4 +410,4 @@ function postReady(): void {
 }
 
 dark.addEventListener('change', () => { if (themeParam === 'auto') { paintTheme(); schedule(0); } });
-start().catch((err) => fail(`The sample could not be loaded (${String(err instanceof Error ? err.message : err).slice(0, 200)}).`));
+start().catch((err) => fail(t('embed.loadFailed', { reason: String(err instanceof Error ? err.message : err).slice(0, 200) })));

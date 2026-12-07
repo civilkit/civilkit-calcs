@@ -8,7 +8,9 @@
 // The box sits at the top of the window, so an on-screen keyboard never covers it.
 
 import * as monaco from 'monaco-editor';
+import { t } from '../../i18n';
 import { getActiveDocumentKey } from '../bridge';
+import { kindText } from './rename';
 import { builtins, signature } from '../completions';
 import { extractFunctionName } from '../builtin-docs';
 import { compileSheetNow } from '../../wasm/sheet';
@@ -130,17 +132,17 @@ export async function togglePalette(editor: monaco.editor.IStandaloneCodeEditor,
     const backdrop = el('div', 'ck-pal-backdrop');
     const dom = el('div', 'ck-nav ck-palette');
     dom.setAttribute('role', 'dialog');
-    dom.setAttribute('aria-label', 'Variables and functions');
+    dom.setAttribute('aria-label', t('nav.palette.title'));
     const input = el('input', 'ck-nav-input ck-pal-input');
     input.type = 'text';
-    input.placeholder = 'Find a variable or function';
+    input.placeholder = t('nav.palette.find');
     input.spellcheck = false;
     input.autocomplete = 'off';
     input.setAttribute('autocapitalize', 'off');
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-expanded', 'true');
     input.setAttribute('aria-controls', 'ck-pal-list');
-    input.setAttribute('aria-label', 'Find a variable or function');
+    input.setAttribute('aria-label', t('nav.palette.find'));
     const list = el('div', 'ck-pal-list');
     list.id = 'ck-pal-list';
     list.setAttribute('role', 'listbox');
@@ -214,7 +216,7 @@ export async function togglePalette(editor: monaco.editor.IStandaloneCodeEditor,
     const render = () => {
         list.textContent = '';
         if (!rows.length) {
-            list.append(el('div', 'ck-pal-empty', items.length || input.value ? 'Nothing matches.' : 'No variables or functions defined yet.'));
+            list.append(el('div', 'ck-pal-empty', items.length || input.value ? t('nav.palette.nothing') : t('nav.palette.empty')));
         }
         rows.forEach((r, i) => {
             const row = el('div', `ck-pal-row${i === sel ? ' ck-sel' : ''}`);
@@ -228,16 +230,16 @@ export async function togglePalette(editor: monaco.editor.IStandaloneCodeEditor,
             const val = values?.get(r.item.valueKey);
             const valText = r.item.kind === 'variable' || r.item.kind === 'function' ? formatValue(val) : '';
             const v = el('span', 'ck-pal-val', r.item.kind === 'variable' ? (valText || (calculating ? '…' : '')) : '');
-            if (val?.input) v.title = 'An input';
+            if (val?.input) v.title = t('nav.palette.input');
             main.append(name, v);
             const meta = el('div', 'ck-pal-meta');
-            const where = r.item.kind === 'built-in' ? 'built in' : r.item.line >= 0 ? `${r.item.kind}, line ${r.item.line + 1}` : `${r.item.kind}, from an included file`;
+            const where = r.item.kind === 'built-in' ? t('nav.kind.builtIn') : r.item.line >= 0 ? t('nav.palette.kindLine', { kind: kindText(r.item.kind), line: r.item.line + 1 }) : t('nav.palette.kindIncluded', { kind: kindText(r.item.kind) });
             const text = r.item.desc || (r.item.expr ? `= ${r.item.expr}` : '');
             meta.textContent = text ? `${where} · ${text}` : where;
             const goBtn = el('button', 'ck-pal-go', '→');
             goBtn.type = 'button';
-            goBtn.title = 'Go to definition';
-            goBtn.setAttribute('aria-label', `Go to definition of ${r.item.name}`);
+            goBtn.title = t('nav.palette.goTo');
+            goBtn.setAttribute('aria-label', t('nav.palette.goToName', { name: r.item.name }));
             goBtn.disabled = r.item.line < 0;
             row.append(main, meta, goBtn);
             row.addEventListener('mousedown', e => e.preventDefault());
@@ -251,9 +253,9 @@ export async function togglePalette(editor: monaco.editor.IStandaloneCodeEditor,
         active?.scrollIntoView({ block: 'nearest' });
         input.setAttribute('aria-activedescendant', rows.length ? `ck-pal-${sel}` : '');
         foot.textContent = calculating
-            ? 'Calculating values…'
-            : values ? 'Last calculated values · Enter inserts · Alt+Enter goes to the definition · Esc closes'
-                : 'Enter inserts · Alt+Enter goes to the definition · Esc closes';
+            ? t('nav.palette.calculating')
+            : values ? t('nav.palette.footValues')
+                : t('nav.palette.foot');
     };
 
     const insert = (item: PaletteItem) => {

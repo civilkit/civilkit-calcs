@@ -10,6 +10,7 @@
 //  - panelSeed / panelForExport: the values a panel was last moved to are kept per tab and handed to the next run as its starting
 //    point, so a recalculation, Word, Excel and print show the panel as it was left; the widgets themselves are dropped from them.
 
+import { t } from '../i18n';
 import type { PythonRunner } from './python-runner';
 import { resolvePanelItems, type PanelItem } from './python-blocks';
 
@@ -197,6 +198,7 @@ const STYLE = `<style>
 // window.parent.postMessage, which the host checks. Nothing the frame is given is inserted as markup except the "html" items, which
 // the HOST wrote (python-markdown.ts escapes every character of the Python text before it adds a tag).
 const SCRIPT = String.raw`(function(){
+var L=__L__;function F(s,o){return s.replace(/\{(\w+)\}/g,function(m,k){return k in o?o[k]:m;});}
 var panels=[],shared={},tabN=0;
 function utf8(b){var s=atob(b),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new TextDecoder().decode(a);}
 function b64(s){return btoa(unescape(encodeURIComponent(s)));}
@@ -209,9 +211,9 @@ var spec=JSON.parse(utf8(root.getAttribute("data-spec")));
 var me=this;me.id=spec.id;me.run=root.getAttribute("data-run");me.root=root;me.spec=spec;
 me.ui=root.querySelector(".cprs-panel-ui");me.out=root.querySelector(".cprs-panel-out");me.note=root.querySelector(".cprs-panel-note");
 me.values={};me.defaults={};me.ctl={};me.busy=false;me.dirty=false;me.seq=0;me.applied=0;me.players=[];me.sentAt=0;me.busyTimer=0;
-me.ui.setAttribute("role","group");me.ui.setAttribute("aria-label","Controls of panel "+me.id);
+me.ui.setAttribute("role","group");me.ui.setAttribute("aria-label",F(L.controls,{id:me.id}));
 spec.widgets.forEach(function(w){me.widget(w);});
-me.resetBtn=mk("button","cprs-reset","Reset");me.resetBtn.type="button";me.resetBtn.setAttribute("aria-label","Reset the controls of panel "+me.id+" to their starting values");
+me.resetBtn=mk("button","cprs-reset",L.reset);me.resetBtn.type="button";me.resetBtn.setAttribute("aria-label",F(L.resetLabel,{id:me.id}));
 me.resetBtn.addEventListener("click",function(){me.reset();});me.ui.appendChild(me.resetBtn);me.syncReset();
 if(me.note)me.note.style.display="none";
 var ts=root.querySelectorAll(".cprs-tabs");for(var i=0;i<ts.length;i++)me.tabify(ts[i]);
@@ -269,11 +271,11 @@ show();
 r.addEventListener("input",function(){show();me.change(w,Number(r.value),false);});
 r.addEventListener("change",function(){if(w.sheet)me.change(w,Number(r.value),true);});
 if(w.kind==="player"){
-var p={playing:false,t:0},b=mk("button",null,"Play");b.type="button";b.setAttribute("aria-pressed","false");b.setAttribute("aria-label","Play "+w.label);
-p.stop=function(){p.playing=false;clearTimeout(p.t);b.textContent="Play";b.setAttribute("aria-pressed","false");};
+var p={playing:false,t:0},b=mk("button",null,L.play);b.type="button";b.setAttribute("aria-pressed","false");b.setAttribute("aria-label",F(L.playLabel,{label:w.label}));
+p.stop=function(){p.playing=false;clearTimeout(p.t);b.textContent=L.play;b.setAttribute("aria-pressed","false");};
 p.step=function(){var v=Number(r.value)+Number(w.step||1);if(v>Number(w.max)){if(w.loop)v=Number(w.min);else{p.stop();return;}}r.value=v;show();me.change(w,Number(r.value),false);};
 p.next=function(){if(!p.playing)return;clearTimeout(p.t);p.t=setTimeout(function(){if(p.playing)p.step();},Math.max(0,1000/w.fps-(Date.now()-me.sentAt)));};
-b.addEventListener("click",function(){if(p.playing){p.stop();return;}p.playing=true;b.textContent="Pause";b.setAttribute("aria-pressed","true");p.step();});
+b.addEventListener("click",function(){if(p.playing){p.stop();return;}p.playing=true;b.textContent=L.pause;b.setAttribute("aria-pressed","true");p.step();});
 me.players.push(p);box.appendChild(b);
 }
 box.appendChild(l3);box.appendChild(r);box.appendChild(o2);
@@ -295,13 +297,13 @@ Panel.prototype.slow=function(on,ms){
 var e=this.root.querySelector(".cprs-panel-slow");
 if(!on){if(e)e.remove();return;}
 if(!e){e=mk("p","cprs-panel-slow");e.setAttribute("role","status");this.root.appendChild(e);}
-e.textContent="This update took "+Math.round(ms/100)/10+" s, so a player was stopped. Make the function lighter, or do its heavy work once in the block.";
+e.textContent=F(L.slow,{seconds:Math.round(ms/100)/10});
 this.players.forEach(function(p){p.stop();});
 };
 Panel.prototype.update=function(d){
 var me=this;if(d.seq!==me.seq)return;
 me.busy=false;clearTimeout(me.busyTimer);me.root.classList.remove("cprs-busy");me.root.removeAttribute("aria-busy");
-if(d.stale){clearTimeout(me.staleTimer);me.staleTimer=setTimeout(function(){me.fail("This panel is out of date. Calculate the worksheet again to refresh it.");},1500);return;}
+if(d.stale){clearTimeout(me.staleTimer);me.staleTimer=setTimeout(function(){me.fail(L.stale);},1500);return;}
 clearTimeout(me.staleTimer);
 if(d.error){me.fail(d.error);return;}
 var e=me.root.querySelector(".cprs-panel-err");if(e)e.remove();
@@ -325,7 +327,7 @@ Plotly.newPlot(tmp,{data:fig.data||[],layout:lay,frames:[],config:{staticPlot:tr
 },600);
 };
 Panel.prototype.draw=function(gd,fig){
-if(typeof Plotly==="undefined"){gd.textContent="This chart needs Plotly, which was not loaded for this panel (it loads when the first result of a panel is a chart, or when the panel is made with plotly=True).";return;}
+if(typeof Plotly==="undefined"){gd.textContent=L.needsPlotly;return;}
 var key=hash(b64(JSON.stringify(fig)));
 var lay=fig.layout||{};var t=window.cprsTheme?window.cprsTheme():null;
 if(t)lay.template=lay.template&&typeof lay.template==="object"?window.cprsMerge(t,lay.template):t;
@@ -398,7 +400,13 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 /** The page with the panel styles and script added, when it holds a panel. Call after plotlyPage: the script uses its theme. */
 export function panelPage(html: string): string {
     if (!hasPanel(html)) return html;
-    const add = `${STYLE}<script>${SCRIPT}</script>`;
+    // The words in the panel are read by the person, so they are in the interface language.
+    const labels = JSON.stringify({
+        controls: t('panel.controls', { id: '{id}' }), reset: t('panel.reset'), resetLabel: t('panel.resetLabel', { id: '{id}' }),
+        play: t('panel.play'), playLabel: t('panel.playLabel', { label: '{label}' }), pause: t('panel.pause'),
+        slow: t('panel.slow', { seconds: '{seconds}' }), stale: t('panel.stale'), needsPlotly: t('panel.needsPlotly'),
+    }).replace(/</g, '\\u003c');
+    const add = `${STYLE}<script>${SCRIPT.replace('__L__', () => labels)}</script>`;
     const i = html.toLowerCase().lastIndexOf('</body>');
     return i < 0 ? html + add : html.slice(0, i) + add + html.slice(i);
 }

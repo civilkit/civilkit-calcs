@@ -3,6 +3,7 @@
 // One worker serves every calculation; each calculation gets a fresh interpreter, and its blocks share one session.
 // A block that does not finish within BLOCK_MS, or a calculation within TOTAL_MS, kills the worker.
 
+import { t } from '../i18n';
 import { validName, type BlockResult, type PyBlock } from './python-blocks';
 
 export const BLOCK_MS = 10_000;
@@ -42,7 +43,7 @@ class Session {
             if (m.type === 'boot-error') p.reject(new Error(m.error));
             else p.resolve(m.type === 'result' ? m.result : undefined);
         };
-        this.worker.onerror = (e) => this.kill(new Error(e.message || 'the Python worker failed to load'));
+        this.worker.onerror = (e) => this.kill(new Error(e.message || t('python.error.workerLoad')));
     }
 
     private ask<T>(key: string, msg: Record<string, unknown>, ms: number): Promise<T> {
@@ -148,11 +149,11 @@ export class PythonRunner {
         try {
             await session.start(seed);
             for (const b of blocks) {
-                if (b.end < 0) { out.push(fail(b, 'SyntaxError', 'the block has no "#end python" line')); continue; }
-                if (performance.now() - t0 > totalMs) { out.push(fail(b, 'TimeoutError', 'skipped: the worksheet has used its Python time budget')); continue; }
+                if (b.end < 0) { out.push(fail(b, 'SyntaxError', t('python.error.noEnd'))); continue; }
+                if (performance.now() - t0 > totalMs) { out.push(fail(b, 'TimeoutError', t('python.error.budget'))); continue; }
                 const r = await session.run(b, blockMs);
                 for (const e of r.exports) {
-                    if (!validName(e.name)) { r.error = { type: 'ValueError', message: `export: "${e.name}" is not a valid Calcpad name`, line: b.start }; break; }
+                    if (!validName(e.name)) { r.error = { type: 'ValueError', message: t('python.error.exportName', { name: e.name }), line: b.start }; break; }
                 }
                 out.push(r);
             }
@@ -165,7 +166,7 @@ export class PythonRunner {
             const done = out.length;
             while (out.length < blocks.length) {
                 const b = blocks[out.length];
-                out.push(out.length === done ? fail(b, timeout ? 'TimeoutError' : 'Error', text) : fail(b, 'Error', 'skipped: an earlier block failed to run'));
+                out.push(out.length === done ? fail(b, timeout ? 'TimeoutError' : 'Error', text) : fail(b, 'Error', t('python.error.skipped')));
             }
         }
         return out;

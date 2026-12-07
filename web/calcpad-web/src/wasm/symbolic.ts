@@ -4,6 +4,7 @@
 // Run. The result is shown typeset (KaTeX, loaded on first result) and as text, and can be copied or inserted
 // into the worksheet in the form the document type takes. Everything runs in the page.
 
+import { t } from '../i18n';
 import { symbolicSolution, toCalcpadExpr } from './symbolic-text';
 import type { SymItem, SymbolicAnswer } from './symbolic-text';
 
@@ -26,11 +27,11 @@ export class SymbolicClient {
             this.pending.delete(e.data.id);
             if (e.data.error !== undefined) p.reject(new Error(e.data.error));
             else {
-                try { p.resolve(JSON.parse(e.data.answer ?? '') as SymbolicAnswer); } catch { p.reject(new Error('unreadable answer from the symbolic module')); }
+                try { p.resolve(JSON.parse(e.data.answer ?? '') as SymbolicAnswer); } catch { p.reject(new Error(t('symbolic.error.unreadable'))); }
             }
         };
         w.onerror = (e: ErrorEvent) => {
-            const err = new Error(`the symbolic module could not load: ${e.message || 'unknown error'}`);
+            const err = new Error(t('symbolic.error.load', { reason: e.message || t('symbolic.error.unknown') }));
             for (const p of this.pending.values()) p.reject(err);
             this.pending.clear();
             this.reset();
@@ -50,7 +51,7 @@ export class SymbolicClient {
             const timer = setTimeout(() => {
                 if (!this.pending.delete(id)) return;
                 this.reset();
-                reject(new Error('This took too long and was stopped. Try a smaller expression.'));
+                reject(new Error(t('symbolic.error.tooLong')));
             }, this.timeoutMs);
             this.pending.set(id, {
                 resolve: (a) => { clearTimeout(timer); resolve(a); },
@@ -83,15 +84,15 @@ function loadKatex(): Promise<Katex> {
     return katex;
 }
 
-const OPS: { id: string; label: string; hint: string }[] = [
-    { id: 'simplify', label: 'Simplify', hint: 'Collect like terms and combine powers.' },
-    { id: 'expand', label: 'Expand', hint: 'Multiply out products and powers of sums.' },
-    { id: 'factor', label: 'Factor', hint: 'Common factors, and polynomials in one variable.' },
-    { id: 'differentiate', label: 'Differentiate', hint: 'The derivative with respect to a variable.' },
-    { id: 'integrate', label: 'Integrate', hint: 'An antiderivative, or a definite integral when both limits are given.' },
-    { id: 'solve', label: 'Solve for', hint: 'An equation for one variable (write = in the box), or equations for several: separate them with ; and list the variables with commas.' },
-    { id: 'substitute', label: 'Substitute', hint: 'Replace variables by values or expressions, exactly. Write x = 2, b = 3*a.' },
-    { id: 'evaluate', label: 'Evaluate', hint: 'A decimal number, given a number for every variable. Write x = 2, b = 3.5.' },
+const OPS: { id: string; label: () => string; hint: () => string }[] = [
+    { id: 'simplify', label: () => t('symbolic.op.simplify'), hint: () => t('symbolic.op.simplifyHint') },
+    { id: 'expand', label: () => t('symbolic.op.expand'), hint: () => t('symbolic.op.expandHint') },
+    { id: 'factor', label: () => t('symbolic.op.factor'), hint: () => t('symbolic.op.factorHint') },
+    { id: 'differentiate', label: () => t('symbolic.op.differentiate'), hint: () => t('symbolic.op.differentiateHint') },
+    { id: 'integrate', label: () => t('symbolic.op.integrate'), hint: () => t('symbolic.op.integrateHint') },
+    { id: 'solve', label: () => t('symbolic.op.solve'), hint: () => t('symbolic.op.solveHint') },
+    { id: 'substitute', label: () => t('symbolic.op.substitute'), hint: () => t('symbolic.op.substituteHint') },
+    { id: 'evaluate', label: () => t('symbolic.op.evaluate'), hint: () => t('symbolic.op.evaluateHint') },
 ];
 
 const STYLE = `
@@ -134,7 +135,7 @@ export function parseValues(text: string): { map: Record<string, string>; error:
     const map: Record<string, string> = {};
     for (const p of parts.map(s => s.trim()).filter(Boolean)) {
         const m = /^([\p{L}][\p{L}\p{N}_]*)\s*=\s*(.+)$/u.exec(p);
-        if (!m) return { map, error: `"${p}" is not a value. Write it as name = value, for example x = 2.` };
+        if (!m) return { map, error: t('symbolic.error.notValue', { text: p }) };
         map[m[1]] = m[2].trim();
     }
     return { map, error: null };
@@ -166,7 +167,7 @@ export class SymbolicDialog {
         box.className = 'sym-box';
         box.setAttribute('role', 'dialog');
         box.setAttribute('aria-modal', 'true');
-        box.setAttribute('aria-label', 'Symbolic algebra');
+        box.setAttribute('aria-label', t('symbolic.title'));
         back.append(box);
 
         const field = (cls: string, label: string, el: HTMLElement, hidden = false): HTMLLabelElement => {
@@ -189,40 +190,40 @@ export class SymbolicDialog {
         };
 
         const h = document.createElement('h3');
-        h.textContent = 'Symbolic algebra';
+        h.textContent = t('symbolic.title');
         const expr = document.createElement('textarea');
         expr.name = 'expr';
         expr.rows = 2;
-        expr.placeholder = 'w*x^4/24    or    M = w*L^2/8';
+        expr.placeholder = t('symbolic.exprPlaceholder');
         expr.spellcheck = false;
         expr.setAttribute('autocapitalize', 'off');
         expr.setAttribute('aria-describedby', 'cprs-sym-syntax');
         const syntax = document.createElement('p');
         syntax.id = 'cprs-sym-syntax';
         syntax.className = 'sym-hint';
-        syntax.textContent = 'Write * for every product and ^ for powers. Functions: sin, cos, ln, exp, sqrt. Constants: pi, e. Enter runs; Shift+Enter starts a new line.';
+        syntax.textContent = t('symbolic.syntax');
 
         const op = document.createElement('select');
         op.name = 'op';
         for (const o of OPS) {
             const opt = document.createElement('option');
             opt.value = o.id;
-            opt.textContent = o.label;
+            opt.textContent = o.label();
             op.append(opt);
         }
         const varIn = input('var', 'x', 'x');
         const orderIn = input('order', '1', '1');
         orderIn.inputMode = 'numeric';
-        const lowIn = input('lower', 'optional, e.g. 0');
-        const upIn = input('upper', 'optional, e.g. L');
+        const lowIn = input('lower', t('symbolic.lowerPlaceholder'));
+        const upIn = input('upper', t('symbolic.upperPlaceholder'));
         const valuesIn = input('values', 'x = 2, b = 3*a');
         const varLabel = document.createElement('span');
         const lVar = field('', '', varIn);
         lVar.firstChild!.replaceWith(varLabel);
-        const lOrder = field('', 'Order', orderIn, true);
-        const lLow = field('', 'Lower limit', lowIn, true);
-        const lUp = field('', 'Upper limit', upIn, true);
-        const lValues = field('sym-wide', 'Values', valuesIn, true);
+        const lOrder = field('', t('symbolic.order'), orderIn, true);
+        const lLow = field('', t('symbolic.lowerLimit'), lowIn, true);
+        const lUp = field('', t('symbolic.upperLimit'), upIn, true);
+        const lValues = field('sym-wide', t('symbolic.values'), valuesIn, true);
         const hint = document.createElement('p');
         hint.className = 'sym-hint';
         hint.setAttribute('aria-live', 'polite');
@@ -230,11 +231,11 @@ export class SymbolicDialog {
         const run = document.createElement('button');
         run.type = 'button';
         run.className = 'sym-primary';
-        run.textContent = 'Run';
+        run.textContent = t('symbolic.run');
         run.setAttribute('data-cprs-sym-run', '');
         const row1 = document.createElement('div');
         row1.className = 'sym-row';
-        row1.append(field('', 'Operation', op), lVar, lOrder, lLow, lUp, lValues, run);
+        row1.append(field('', t('symbolic.operation'), op), lVar, lOrder, lLow, lUp, lValues, run);
 
         const err = document.createElement('div');
         err.className = 'sym-err';
@@ -253,18 +254,18 @@ export class SymbolicDialog {
         ascii.className = 'sym-ascii';
         ascii.setAttribute('data-cprs-sym-ascii', '');
         ascii.tabIndex = 0;
-        ascii.setAttribute('aria-label', 'Result as text');
+        ascii.setAttribute('aria-label', t('symbolic.resultAsText'));
         out.append(math, ascii);
 
         const formSel = document.createElement('select');
         formSel.name = 'form';
         const forms = sheet
-            ? [['formula', 'Formula block ($$ ... $$)'], ['line', 'Quantity line (name: expression)']]
-            : [['line', 'Calculation line (name = expression)'], ['comment', 'Comment line with the result']];
-        for (const [v, t] of forms) {
+            ? [['formula', t('symbolic.form.formula')], ['line', t('symbolic.form.quantity')]]
+            : [['line', t('symbolic.form.calculation')], ['comment', t('symbolic.form.comment')]];
+        for (const [v, label] of forms) {
             const o = document.createElement('option');
             o.value = v;
-            o.textContent = t;
+            o.textContent = label;
             formSel.append(o);
         }
         const nameIn = input('name', 'result', 'result');
@@ -272,29 +273,29 @@ export class SymbolicDialog {
         insRow.className = 'sym-row';
         const lineHint = document.createElement('p');
         lineHint.className = 'sym-hint';
-        lineHint.textContent = 'A line is calculated by the engine, so every symbol in it needs a value in the worksheet. A formula block or a comment is only shown.';
-        insRow.append(field('', 'Insert as', formSel), field('', 'Name', nameIn), lineHint);
+        lineHint.textContent = t('symbolic.lineHint');
+        insRow.append(field('', t('symbolic.insertAs'), formSel), field('', t('symbolic.name'), nameIn), lineHint);
         insRow.hidden = true;
 
         const copy = document.createElement('button');
         copy.type = 'button';
-        copy.textContent = 'Copy';
+        copy.textContent = t('symbolic.copy');
         copy.disabled = true;
         copy.setAttribute('data-cprs-sym-copy', '');
         const ins = document.createElement('button');
         ins.type = 'button';
         ins.className = 'sym-primary';
-        ins.textContent = 'Insert into worksheet';
+        ins.textContent = t('symbolic.insert');
         ins.disabled = true;
         ins.setAttribute('data-cprs-sym-insert', '');
         const close = document.createElement('button');
         close.type = 'button';
-        close.textContent = 'Close';
+        close.textContent = t('symbolic.close');
         const foot = document.createElement('div');
         foot.className = 'sym-foot';
         foot.append(copy, ins, close);
 
-        box.append(h, field('sym-expr', 'Expression or equation', expr), syntax, row1, hint, err, out, insRow, foot);
+        box.append(h, field('sym-expr', t('symbolic.expression'), expr), syntax, row1, hint, err, out, insRow, foot);
 
         let answer: SymbolicAnswer | null = null;
         let nameTouched = false;
@@ -304,11 +305,11 @@ export class SymbolicDialog {
         const setOp = () => {
             const o = op.value;
             const meta = OPS.find(x => x.id === o)!;
-            hint.textContent = meta.hint;
+            hint.textContent = meta.hint();
             const needsVar = o === 'differentiate' || o === 'integrate' || o === 'solve';
             lVar.hidden = !needsVar;
-            varLabel.textContent = o === 'solve' ? 'Solve for' : 'With respect to';
-            varIn.placeholder = o === 'solve' ? 'L    or    x, y' : 'x';
+            varLabel.textContent = o === 'solve' ? t('symbolic.op.solve') : t('symbolic.withRespectTo');
+            varIn.placeholder = o === 'solve' ? t('symbolic.solvePlaceholder') : 'x';
             lOrder.hidden = o !== 'differentiate';
             lLow.hidden = lUp.hidden = o !== 'integrate';
             lValues.hidden = !(o === 'substitute' || o === 'evaluate');
@@ -328,11 +329,11 @@ export class SymbolicDialog {
         const doRun = async () => {
             const o = op.value;
             const text = expr.value.trim();
-            if (!text) { showError('Enter an expression or an equation first.'); expr.focus(); return; }
+            if (!text) { showError(t('symbolic.error.enterExpression')); expr.focus(); return; }
             const args: Record<string, unknown> = {};
             if (o === 'differentiate' || o === 'integrate' || o === 'solve') {
                 const v = varIn.value.trim();
-                if (!v) { showError('Name the variable.'); varIn.focus(); return; }
+                if (!v) { showError(t('symbolic.error.nameVariable')); varIn.focus(); return; }
                 if (o === 'solve') {
                     const names = v.split(/[\s,;]+/).filter(Boolean);
                     args.var = names[0];
@@ -341,7 +342,7 @@ export class SymbolicDialog {
             }
             if (o === 'differentiate') {
                 const n = Number(orderIn.value.trim() || '1');
-                if (!Number.isInteger(n) || n < 1) { showError('The order must be a whole number, 1 or more.'); orderIn.focus(); return; }
+                if (!Number.isInteger(n) || n < 1) { showError(t('symbolic.error.order')); orderIn.focus(); return; }
                 args.order = n;
             }
             if (o === 'integrate') {
@@ -351,12 +352,12 @@ export class SymbolicDialog {
             if (o === 'substitute' || o === 'evaluate') {
                 const { map, error } = parseValues(valuesIn.value);
                 if (error) { showError(error); valuesIn.focus(); return; }
-                if (!Object.keys(map).length && o === 'substitute') { showError('Give at least one value, for example x = 2.'); valuesIn.focus(); return; }
+                if (!Object.keys(map).length && o === 'substitute') { showError(t('symbolic.error.needValue')); valuesIn.focus(); return; }
                 args.map = map;
             }
             const mine = ++runSeq;
             run.disabled = true;
-            run.textContent = 'Working...';
+            run.textContent = t('symbolic.working');
             err.hidden = true;
             try {
                 const a = await this.client.run(o, text, args);
@@ -382,7 +383,7 @@ export class SymbolicDialog {
             } catch (e) {
                 if (mine === runSeq) showError(e instanceof Error ? e.message : String(e));
             } finally {
-                if (mine === runSeq) { run.disabled = false; run.textContent = 'Run'; }
+                if (mine === runSeq) { run.disabled = false; run.textContent = t('symbolic.run'); }
             }
         };
         run.onclick = () => void doRun();
@@ -393,29 +394,29 @@ export class SymbolicDialog {
             if (!answer) return;
             try {
                 await navigator.clipboard.writeText(answer.ascii);
-                copy.textContent = 'Copied';
+                copy.textContent = t('symbolic.copied');
             } catch {
                 const r = document.createRange();
                 r.selectNodeContents(ascii);
                 const s = getSelection();
                 s?.removeAllRanges();
                 s?.addRange(r);
-                copy.textContent = 'Selected';
+                copy.textContent = t('symbolic.selected');
             }
-            setTimeout(() => { copy.textContent = 'Copy'; }, 1500);
+            setTimeout(() => { copy.textContent = t('symbolic.copy'); }, 1500);
         };
 
         ins.onclick = () => {
             if (!answer) return;
             const name = nameIn.value.trim();
             if (formSel.value !== 'formula' && !NAME.test(name)) {
-                err.textContent = 'Enter a name made of letters, digits and _, starting with a letter.';
+                err.textContent = t('symbolic.error.name');
                 err.hidden = false;
                 nameIn.focus();
                 return;
             }
             const ed = this.host.editor();
-            if (!ed || !ed.getModel?.()) { err.textContent = 'Open a worksheet first, then insert the result.'; err.hidden = false; return; }
+            if (!ed || !ed.getModel?.()) { err.textContent = t('symbolic.error.openWorksheet'); err.hidden = false; return; }
             const text = symbolicSolution(answer, formSel.value as 'line' | 'comment' | 'formula', name, this.host.isSheet(ed));
             this.host.insert(ed, text.calcpad, true, text.sheet);
             err.hidden = true;
@@ -444,7 +445,7 @@ export class SymbolicDialog {
 /** The library's message, ready for the dialog: a sentence with a capital and a full stop. */
 export function plain(msg: string): string {
     const m = msg.trim();
-    if (!m) return 'Something went wrong.';
+    if (!m) return t('symbolic.error.generic');
     const s = m[0].toUpperCase() + m.slice(1);
     return /[.!?]$/.test(s) ? s : `${s}.`;
 }

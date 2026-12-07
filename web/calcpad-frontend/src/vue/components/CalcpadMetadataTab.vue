@@ -1,70 +1,69 @@
 <template>
   <div class="metadata-tab">
     <div class="metadata-container p-3">
-      <h3 class="section-title">Properties</h3>
+      <h3 class="section-title">{{ tr('sidebar.tab.properties', {}, 'Properties') }}</h3>
 
       <div v-if="boundBlock" class="bound-target" :class="kindClass">
         <button
           class="line-chip"
-          title="Go to this line"
+          :title="tr('sidebar.metadata.goToLine', {}, 'Go to this line')"
           @click="emit('go-to-line', boundBlock.line + 1)"
-        >Line {{ boundBlock.line + 1 }}</button>
+        >{{ tr('sidebar.metadata.line', { n: boundBlock.line + 1 }, 'Line {n}') }}</button>
         <span v-if="targetKind" class="target-kind">{{ targetKind }}</span>
         <span class="target-name" :title="targetName">{{ targetName }}</span>
-        <span v-if="dirty" class="dirty-mark" title="Unsaved changes - Apply or Reset">*</span>
+        <span v-if="dirty" class="dirty-mark" :title="tr('sidebar.metadata.unsaved', {}, 'Unsaved changes - Apply or Reset')">*</span>
       </div>
 
       <template v-if="boundBlock">
         <p v-if="!boundBlock.valid" class="warning">
-          This comment contains invalid JSON. Applying will replace it with the
-          values below.
+          {{ tr('sidebar.metadata.invalidJson', {}, 'This comment contains invalid JSON. Applying will replace it with the values below.') }}
         </p>
 
         <div v-if="showDesc" class="field">
-          <label>Description</label>
+          <label>{{ tr('sidebar.metadata.description', {}, 'Description') }}</label>
           <textarea
             v-model="model.desc"
             rows="2"
-            placeholder="What this definition does"
+            :placeholder="tr('sidebar.metadata.descriptionPlaceholder', {}, 'What this definition does')"
           ></textarea>
         </div>
 
         <div v-if="showParams" class="field">
-          <label>Parameter types</label>
+          <label>{{ tr('sidebar.metadata.paramTypes', {}, 'Parameter types') }}</label>
           <div v-for="(_, i) in model.paramTypes" :key="'pt' + i" class="list-row">
             <select v-model="model.paramTypes[i]">
-              <option value="">(none)</option>
-              <optgroup v-if="showFunctionTypes" label="Function">
+              <option value="">{{ tr('sidebar.metadata.none', {}, '(none)') }}</option>
+              <optgroup v-if="showFunctionTypes" :label="tr('sidebar.kind.function', {}, 'Function')">
                 <option v-for="t in functionTypes" :key="t" :value="t">{{ t }}</option>
               </optgroup>
-              <optgroup v-if="showMacroTypes" label="Macro (TokenType)">
+              <optgroup v-if="showMacroTypes" :label="tr('sidebar.metadata.macroTokenType', {}, 'Macro (TokenType)')">
                 <option v-for="t in macroTypes" :key="t" :value="t">{{ t }}</option>
               </optgroup>
             </select>
-            <button class="icon-button" title="Remove" @click="model.paramTypes.splice(i, 1)">✕</button>
+            <button class="icon-button" :title="tr('settings.libraries.remove', {}, 'Remove')" @click="model.paramTypes.splice(i, 1)">✕</button>
           </div>
-          <button class="add-button" @click="model.paramTypes.push('')">+ Add type</button>
+          <button class="add-button" @click="model.paramTypes.push('')">{{ tr('sidebar.metadata.addType', {}, '+ Add type') }}</button>
         </div>
 
         <div v-if="showParams" class="field">
-          <label>Parameter descriptions</label>
+          <label>{{ tr('sidebar.metadata.paramDescriptions', {}, 'Parameter descriptions') }}</label>
           <div v-for="(_, i) in model.paramDesc" :key="'pd' + i" class="list-row">
-            <input type="text" v-model="model.paramDesc[i]" placeholder="Description" />
-            <button class="icon-button" title="Remove" @click="model.paramDesc.splice(i, 1)">✕</button>
+            <input type="text" v-model="model.paramDesc[i]" :placeholder="tr('sidebar.metadata.description', {}, 'Description')" />
+            <button class="icon-button" :title="tr('settings.libraries.remove', {}, 'Remove')" @click="model.paramDesc.splice(i, 1)">✕</button>
           </div>
-          <button class="add-button" @click="model.paramDesc.push('')">+ Add description</button>
+          <button class="add-button" @click="model.paramDesc.push('')">{{ tr('sidebar.metadata.addDescription', {}, '+ Add description') }}</button>
         </div>
 
         <div v-if="showReturnType" class="field">
-          <label>Return type</label>
+          <label>{{ tr('sidebar.metadata.returnType', {}, 'Return type') }}</label>
           <select v-model="model.returnType">
-            <option value="">(none)</option>
+            <option value="">{{ tr('sidebar.metadata.none', {}, '(none)') }}</option>
             <option v-for="t in functionTypes" :key="t" :value="t">{{ t }}</option>
           </select>
         </div>
 
         <div v-if="showSettings" class="field">
-          <label>Settings (#settings directive)</label>
+          <label>{{ tr('sidebar.metadata.settingsDirective', {}, 'Settings (#settings directive)') }}</label>
           <div v-for="(row, i) in model.settings" :key="'s' + i" class="setting-row">
             <div class="list-row">
               <select v-model="row.key" @change="setting.seedDefault(row)">
@@ -88,18 +87,17 @@
                 v-model="row.value"
               />
               <span v-if="row.key" class="setting-info" :title="setting.detail(row.key)">ⓘ</span>
-              <button class="icon-button" title="Remove" @click="model.settings.splice(i, 1)">✕</button>
+              <button class="icon-button" :title="tr('settings.libraries.remove', {}, 'Remove')" @click="model.settings.splice(i, 1)">✕</button>
             </div>
             <div v-if="setting.error(row)" class="setting-error">{{ setting.error(row) }}</div>
           </div>
-          <button class="add-button" @click="model.settings.push({ key: '', value: '' })">+ Add setting</button>
+          <button class="add-button" @click="model.settings.push({ key: '', value: '' })">{{ tr('sidebar.metadata.addSetting', {}, '+ Add setting') }}</button>
         </div>
 
         <div v-if="showPdf" class="field">
-          <label>PDF export</label>
+          <label>{{ tr('sidebar.metadata.pdfExport', {}, 'PDF export') }}</label>
           <p class="section-desc">
-            Applies to the whole document when it is exported to PDF, overriding the
-            defaults on the Settings tab key by key.
+            {{ tr('sidebar.metadata.pdfExportDesc', {}, 'Applies to the whole document when it is exported to PDF, overriding the defaults on the Settings tab key by key.') }}
           </p>
           <div v-for="(row, i) in model.pdf" :key="'p' + i" class="setting-row">
             <div class="list-row">
@@ -124,154 +122,154 @@
                 v-model="row.value"
               />
               <span v-if="row.key" class="setting-info" :title="pdf.detail(row.key)">ⓘ</span>
-              <button class="icon-button" title="Remove" @click="model.pdf.splice(i, 1)">✕</button>
+              <button class="icon-button" :title="tr('settings.libraries.remove', {}, 'Remove')" @click="model.pdf.splice(i, 1)">✕</button>
             </div>
             <div v-if="pdf.error(row)" class="setting-error">{{ pdf.error(row) }}</div>
           </div>
-          <button class="add-button" @click="model.pdf.push({ key: '', value: '' })">+ Add PDF setting</button>
+          <button class="add-button" @click="model.pdf.push({ key: '', value: '' })">{{ tr('sidebar.metadata.addPdfSetting', {}, '+ Add PDF setting') }}</button>
         </div>
 
         <div v-if="showUi" class="field">
-          <label>#UI Control</label>
+          <label>{{ tr('sidebar.metadata.uiControl', {}, '#UI Control') }}</label>
           <p v-if="uiBlock && !uiBlock.valid" class="warning">
-            This #UI directive contains invalid JSON. Applying will replace it with the values below.
+            {{ tr('sidebar.metadata.invalidUiJson', {}, 'This #UI directive contains invalid JSON. Applying will replace it with the values below.') }}
           </p>
 
           <div class="sub-row">
-            <span class="sub-label">Type</span>
+            <span class="sub-label">{{ tr('sidebar.metadata.type', {}, 'Type') }}</span>
             <select v-model="model.ui.type">
               <option v-for="opt in uiTypeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
           <div class="sub-row">
-            <span class="sub-label">Mode</span>
+            <span class="sub-label">{{ tr('sidebar.metadata.mode', {}, 'Mode') }}</span>
             <select v-model="model.ui.mode">
               <option v-for="opt in uiModeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
           <div class="sub-row">
-            <span class="sub-label">Style class</span>
+            <span class="sub-label">{{ tr('sidebar.metadata.styleClass', {}, 'Style class') }}</span>
             <input type="text" v-model="model.ui.style" />
           </div>
           <div class="sub-row">
-            <span class="sub-label">Report style class</span>
+            <span class="sub-label">{{ tr('sidebar.metadata.reportStyleClass', {}, 'Report style class') }}</span>
             <input type="text" v-model="model.ui.reportStyle" />
           </div>
           <div class="sub-row">
-            <span class="sub-label" title="Off puts the unit in the control instead of leaving it in the document.">Keep the unit</span>
+            <span class="sub-label" :title="tr('sidebar.metadata.keepUnitTip', {}, 'Off puts the unit in the control instead of leaving it in the document.')">{{ tr('sidebar.metadata.keepUnit', {}, 'Keep the unit') }}</span>
             <select v-model="model.ui.forceUnits">
-              <option :value="''">(default: on)</option>
-              <option :value="true">On</option>
-              <option :value="false">Off</option>
+              <option :value="''">{{ tr('sidebar.metadata.defaultOn', {}, '(default: on)') }}</option>
+              <option :value="true">{{ tr('sidebar.metadata.on', {}, 'On') }}</option>
+              <option :value="false">{{ tr('sidebar.metadata.off', {}, 'Off') }}</option>
             </select>
           </div>
           <div class="sub-row">
-            <span class="sub-label" title="Accept any expression, written to the document verbatim. Turns 'Keep the unit' off.">Allow expressions</span>
+            <span class="sub-label" :title="tr('sidebar.metadata.allowExpressionTip', {}, 'Accept any expression, written to the document verbatim. Turns \'Keep the unit\' off.')">{{ tr('sidebar.metadata.allowExpression', {}, 'Allow expressions') }}</span>
             <select v-model="model.ui.allowExpression">
-              <option :value="''">(default: off)</option>
-              <option :value="true">On</option>
-              <option :value="false">Off</option>
+              <option :value="''">{{ tr('sidebar.metadata.defaultOff', {}, '(default: off)') }}</option>
+              <option :value="true">{{ tr('sidebar.metadata.on', {}, 'On') }}</option>
+              <option :value="false">{{ tr('sidebar.metadata.off', {}, 'Off') }}</option>
             </select>
           </div>
 
           <template v-if="model.ui.type === 'datagrid'">
             <div class="sub-row">
-              <span class="sub-label">Rows</span>
+              <span class="sub-label">{{ tr('sidebar.metadata.rows', {}, 'Rows') }}</span>
               <input type="number" min="0" v-model.number="model.ui.rows" />
             </div>
             <div class="sub-row">
-              <span class="sub-label">Columns</span>
+              <span class="sub-label">{{ tr('sidebar.metadata.columns', {}, 'Columns') }}</span>
               <input type="number" min="0" v-model.number="model.ui.columns" />
             </div>
 
-            <label>Column headers</label>
+            <label>{{ tr('sidebar.metadata.columnHeaders', {}, 'Column headers') }}</label>
             <div v-for="(_, i) in model.ui.columnHeaders" :key="'ch' + i" class="list-row">
               <input type="text" v-model="model.ui.columnHeaders[i]" />
-              <button class="icon-button" title="Remove" @click="model.ui.columnHeaders.splice(i, 1)">✕</button>
+              <button class="icon-button" :title="tr('settings.libraries.remove', {}, 'Remove')" @click="model.ui.columnHeaders.splice(i, 1)">✕</button>
             </div>
-            <button class="add-button" @click="model.ui.columnHeaders.push('')">+ Add column header</button>
+            <button class="add-button" @click="model.ui.columnHeaders.push('')">{{ tr('sidebar.metadata.addColumnHeader', {}, '+ Add column header') }}</button>
 
-            <label>Row headers</label>
+            <label>{{ tr('sidebar.metadata.rowHeaders', {}, 'Row headers') }}</label>
             <div v-for="(_, i) in model.ui.rowHeaders" :key="'rh' + i" class="list-row">
               <input type="text" v-model="model.ui.rowHeaders[i]" />
-              <button class="icon-button" title="Remove" @click="model.ui.rowHeaders.splice(i, 1)">✕</button>
+              <button class="icon-button" :title="tr('settings.libraries.remove', {}, 'Remove')" @click="model.ui.rowHeaders.splice(i, 1)">✕</button>
             </div>
-            <button class="add-button" @click="model.ui.rowHeaders.push('')">+ Add row header</button>
+            <button class="add-button" @click="model.ui.rowHeaders.push('')">{{ tr('sidebar.metadata.addRowHeader', {}, '+ Add row header') }}</button>
 
             <div class="sub-row">
-              <span class="sub-label" title="Pixels, or a percentage of the line such as 75%. Natural width when empty.">Grid width</span>
+              <span class="sub-label" :title="tr('sidebar.metadata.gridWidthTip', {}, 'Pixels, or a percentage of the line such as 75%. Natural width when empty.')">{{ tr('sidebar.metadata.gridWidth', {}, 'Grid width') }}</span>
               <input type="text" placeholder="100%" v-model="model.ui.width" />
             </div>
             <div class="sub-row">
-              <span class="sub-label">Row header width</span>
+              <span class="sub-label">{{ tr('sidebar.metadata.rowHeaderWidth', {}, 'Row header width') }}</span>
               <input type="number" min="1" v-model.number="model.ui.rowHeaderWidth" />
             </div>
 
-            <label>Column widths</label>
+            <label>{{ tr('sidebar.metadata.columnWidths', {}, 'Column widths') }}</label>
             <div v-for="(_, i) in model.ui.columnWidths" :key="'cw' + i" class="list-row">
               <input type="number" min="1" v-model.number="model.ui.columnWidths[i]" />
-              <button class="icon-button" title="Remove" @click="model.ui.columnWidths.splice(i, 1)">✕</button>
+              <button class="icon-button" :title="tr('settings.libraries.remove', {}, 'Remove')" @click="model.ui.columnWidths.splice(i, 1)">✕</button>
             </div>
-            <button class="add-button" @click="model.ui.columnWidths.push('')">+ Add column width</button>
+            <button class="add-button" @click="model.ui.columnWidths.push('')">{{ tr('sidebar.metadata.addColumnWidth', {}, '+ Add column width') }}</button>
           </template>
 
           <template v-if="model.ui.type === 'dropdown' || model.ui.type === 'radio'">
-            <label>Options (key / value)</label>
+            <label>{{ tr('sidebar.metadata.options', {}, 'Options (key / value)') }}</label>
             <div v-for="(_, i) in model.ui.keys" :key="'kv' + i" class="list-row">
-              <input type="text" placeholder="Key" v-model="model.ui.keys[i]" />
-              <input type="text" placeholder="Value" v-model="model.ui.values[i]" />
-              <button class="icon-button" title="Remove" @click="removeUiOption(i)">✕</button>
+              <input type="text" :placeholder="tr('sidebar.metadata.key', {}, 'Key')" v-model="model.ui.keys[i]" />
+              <input type="text" :placeholder="tr('sidebar.metadata.value', {}, 'Value')" v-model="model.ui.values[i]" />
+              <button class="icon-button" :title="tr('settings.libraries.remove', {}, 'Remove')" @click="removeUiOption(i)">✕</button>
             </div>
-            <button class="add-button" @click="model.ui.keys.push(''); model.ui.values.push('')">+ Add option</button>
+            <button class="add-button" @click="model.ui.keys.push(''); model.ui.values.push('')">{{ tr('sidebar.metadata.addOption', {}, '+ Add option') }}</button>
             <div v-if="uiKeysValuesError" class="setting-error">{{ uiKeysValuesError }}</div>
           </template>
         </div>
 
         <div v-if="showUiOverrides" class="field">
-          <label>Saved #UI values</label>
+          <label>{{ tr('sidebar.metadata.savedUiValues', {}, 'Saved #UI values') }}</label>
           <p class="section-desc">
-            Values entered into the input form. Click a name to go to the #UI line that
-            declares it.
+            {{ tr('sidebar.metadata.savedUiValuesDesc', {}, 'Values entered into the input form. Click a name to go to the #UI line that declares it.') }}
           </p>
           <p v-if="!uiControlsResolved" class="section-desc">
-            Checking which controls still exist…
+            {{ tr('sidebar.metadata.checkingControls', {}, 'Checking which controls still exist…') }}
           </p>
           <p v-else-if="unusedOverrides.length" class="warning">
-            {{ unusedOverrides.length }} value{{ unusedOverrides.length === 1 ? '' : 's' }}
-            no longer match a #UI control.
+            {{ unusedOverrides.length === 1
+              ? tr('sidebar.metadata.staleValuesOne', {}, '1 value no longer matches a #UI control.')
+              : tr('sidebar.metadata.staleValuesMany', { count: unusedOverrides.length }, '{count} values no longer match a #UI control.') }}
           </p>
 
           <div v-for="(row, i) in overrideRows" :key="'uo' + row.key" class="list-row">
             <button
               class="key-button"
               :disabled="row.line === null"
-              :title="row.line === null ? 'No #UI control uses this value' : `Go to line ${row.line}`"
+              :title="row.line === null ? tr('sidebar.metadata.noUiControl', {}, 'No #UI control uses this value') : tr('sidebar.goToLine', { n: row.line }, 'Go to line {n}')"
               @click="goToOverride(row)"
             >{{ row.key }}</button>
             <input type="text" v-model="model.uiOverrides[i].value" />
-            <span v-if="uiControlsResolved && !row.used" class="unused-badge">unused</span>
-            <button class="icon-button" title="Remove" @click="model.uiOverrides.splice(i, 1)">✕</button>
+            <span v-if="uiControlsResolved && !row.used" class="unused-badge">{{ tr('sidebar.metadata.unused', {}, 'unused') }}</span>
+            <button class="icon-button" :title="tr('settings.libraries.remove', {}, 'Remove')" @click="model.uiOverrides.splice(i, 1)">✕</button>
           </div>
 
           <div class="sub-row">
             <button
               class="add-button"
               :disabled="!unusedOverrides.length"
-              :title="uiControlsResolved ? undefined : 'Waiting for the document to be rendered'"
+              :title="uiControlsResolved ? undefined : tr('sidebar.metadata.waitingRender', {}, 'Waiting for the document to be rendered')"
               @click="purgeUnused"
-            >Purge unused</button>
+            >{{ tr('sidebar.metadata.purgeUnused', {}, 'Purge unused') }}</button>
           </div>
         </div>
 
         <div v-if="showLint" class="field">
-          <label>Lint ignore</label>
+          <label>{{ tr('sidebar.metadata.lintIgnore', {}, 'Lint ignore') }}</label>
 
           <div class="sub-row">
-            <span class="sub-label">Start region</span>
+            <span class="sub-label">{{ tr('sidebar.metadata.startRegion', {}, 'Start region') }}</span>
             <select v-model="model.startLintMode">
-              <option value="off">Off</option>
-              <option value="all">Ignore all</option>
-              <option value="specific">Ignore specific…</option>
+              <option value="off">{{ tr('sidebar.metadata.off', {}, 'Off') }}</option>
+              <option value="all">{{ tr('sidebar.metadata.ignoreAll', {}, 'Ignore all') }}</option>
+              <option value="specific">{{ tr('sidebar.metadata.ignoreSpecific', {}, 'Ignore specific…') }}</option>
             </select>
           </div>
           <select
@@ -288,11 +286,11 @@
 
           <template v-if="showEndLint">
             <div class="sub-row">
-              <span class="sub-label">End region</span>
+              <span class="sub-label">{{ tr('sidebar.metadata.endRegion', {}, 'End region') }}</span>
               <select v-model="model.endLintMode">
-                <option value="off">Off</option>
-                <option value="all">End all</option>
-                <option value="specific">End specific…</option>
+                <option value="off">{{ tr('sidebar.metadata.off', {}, 'Off') }}</option>
+                <option value="all">{{ tr('sidebar.metadata.endAll', {}, 'End all') }}</option>
+                <option value="specific">{{ tr('sidebar.metadata.endSpecific', {}, 'End specific…') }}</option>
               </select>
             </div>
             <select
@@ -310,21 +308,21 @@
         </div>
 
         <div v-if="addableFields.length" class="field add-field">
-          <label>Add field</label>
+          <label>{{ tr('sidebar.metadata.addField', {}, 'Add field') }}</label>
           <div class="sub-row">
             <select
               class="add-field-select"
               @change="addField(($event.target as HTMLSelectElement).value); ($event.target as HTMLSelectElement).value = ''"
             >
-              <option value="">(select a field to add…)</option>
+              <option value="">{{ tr('sidebar.metadata.selectField', {}, '(select a field to add…)') }}</option>
               <option v-for="f in addableFields" :key="f.id" :value="f.id">{{ f.label }}</option>
             </select>
           </div>
         </div>
 
         <div class="actions">
-          <button class="primary-button" :disabled="hasErrors" :title="hasErrors ? 'Fix the highlighted fields before applying' : undefined" @click="onApply">Apply</button>
-          <button class="secondary-button" @click="clearDraft">Reset</button>
+          <button class="primary-button" :disabled="hasErrors" :title="hasErrors ? tr('sidebar.metadata.fixFields', {}, 'Fix the highlighted fields before applying') : undefined" @click="onApply">{{ tr('settings.common.apply', {}, 'Apply') }}</button>
+          <button class="secondary-button" @click="clearDraft">{{ tr('settings.common.reset', {}, 'Reset') }}</button>
         </div>
       </template>
     </div>
@@ -346,6 +344,7 @@ import type { MetadataSettingKey } from '../../types/catalog'
 import { UI_PROPERTY_KEYS } from '../../text/ui-directive'
 import type { UiDirectiveData } from '../../text/ui-directive'
 import { classifyUiOverrides } from '../../services/ui-overrides'
+import { t as tr } from '../../i18n-hook'
 import { getMetadataDraft, setMetadataDraft, clearMetadataDraft, metadataDraftDiscarded } from '../metadata-drafts'
 import type { MetadataDraft } from '../metadata-drafts'
 import type { UiControl, UiOverrideRow } from '../../services/ui-overrides'
@@ -477,7 +476,7 @@ const uiKeysValuesError = computed(() => {
   if (model.ui.type !== 'dropdown' && model.ui.type !== 'radio') return null
   return model.ui.keys.length === model.ui.values.length
     ? null
-    : 'Keys and values must have the same number of entries'
+    : tr('sidebar.metadata.keysValuesMismatch', {}, 'Keys and values must have the same number of entries')
 })
 const hasUiErrors = computed(() => !!uiKeysValuesError.value)
 
@@ -534,11 +533,11 @@ const showPdf = computed(() =>
 const addableFields = computed(() => {
   const out: { id: string; label: string }[] = []
   if (isDefinition.value) return out
-  if (!showDesc.value) out.push({ id: 'desc', label: 'Description' })
-  if (!showParams.value) out.push({ id: 'params', label: 'Parameter types & descriptions' })
-  if (!showReturnType.value) out.push({ id: 'returnType', label: 'Return type' })
-  if (!showLint.value) out.push({ id: 'lint', label: 'Lint ignore' })
-  if (!showPdf.value) out.push({ id: 'pdf', label: 'PDF export' })
+  if (!showDesc.value) out.push({ id: 'desc', label: tr('sidebar.metadata.description', {}, 'Description') })
+  if (!showParams.value) out.push({ id: 'params', label: tr('sidebar.metadata.paramTypesAndDescriptions', {}, 'Parameter types & descriptions') })
+  if (!showReturnType.value) out.push({ id: 'returnType', label: tr('sidebar.metadata.returnType', {}, 'Return type') })
+  if (!showLint.value) out.push({ id: 'lint', label: tr('sidebar.metadata.lintIgnore', {}, 'Lint ignore') })
+  if (!showPdf.value) out.push({ id: 'pdf', label: tr('sidebar.metadata.pdfExport', {}, 'PDF export') })
   return out
 })
 
@@ -614,16 +613,16 @@ function snapshot(): string {
 const baseline = ref('')
 const dirty = computed(() => snapshot() !== baseline.value)
 
-const KIND_LABELS: Record<string, string> = {
-  variable: 'Variable',
-  function: 'Function',
-  macro: 'Macro',
-}
+const KIND_LABELS = (): Record<string, string> => ({
+  variable: tr('sidebar.kind.variable', {}, 'Variable'),
+  function: tr('sidebar.kind.function', {}, 'Function'),
+  macro: tr('sidebar.kind.macro', {}, 'Macro'),
+})
 
 // Only set on a definition; a bare #settings/#UI line has no kind to name.
 const targetKind = computed(() => {
   const ctx = boundBlock.value?.context
-  return ctx?.defName && ctx.defKind ? KIND_LABELS[ctx.defKind] : ''
+  return ctx?.defName && ctx.defKind ? KIND_LABELS()[ctx.defKind] : ''
 })
 
 const kindClass = computed(() => targetKind.value ? `kind-${defKind.value}` : '')
@@ -633,7 +632,7 @@ const targetName = computed(() => {
   if (block?.context?.defName) return block.context.defName
   if (block?.uiDirective) return '#UI'
   if (block?.settingsLine != null) return '#settings'
-  return 'Document'
+  return tr('sidebar.metadata.document', {}, 'Document')
 })
 
 function reportDirty(docKey: string | undefined, value: boolean) {

@@ -12,6 +12,7 @@
 //    where the container and its note are. A figure that was never drawn (no connection, Plotly off the library list) has no
 //    image: print keeps the note, and plotlyForExport removes the empty container from Word and Excel and leaves the note.
 
+import { t } from '../i18n';
 import DEFAULTS from './library-defaults.json';
 import type { ScriptLibrary } from './library-list';
 
@@ -74,6 +75,7 @@ const STYLE = '<style>'
 // ES5, double quotes only, no "</script". The theme is a Plotly template, so axes, menus and sliders read on the page's
 // light or dark background without the author choosing colours; anything the figure sets itself wins.
 const RENDER = `(function(){
+var L=__L__;
 var dark=function(){return !!(document.body&&document.body.classList.contains("dark-theme"));};
 function merge(a,b){for(var k in b){var v=b[k];if(v&&typeof v==="object"&&!Array.isArray(v)&&a[k]&&typeof a[k]==="object"&&!Array.isArray(a[k]))merge(a[k],v);else a[k]=v;}return a;}
 function theme(d){
@@ -99,15 +101,15 @@ layout.template=layout.template&&typeof layout.template==="object"?merge(t,layou
 layout.width=w;layout.height=h;delete layout.updatemenus;delete layout.sliders;
 if(cur&&cur.scene&&cur.scene.camera){layout.scene=layout.scene||{};layout.scene.camera=JSON.parse(JSON.stringify(cur.scene.camera));}
 Plotly.newPlot(tmp,{data:spec.data||[],layout:layout,frames:[],config:{staticPlot:true}}).then(function(){return Plotly.toImage(tmp,{format:"png",width:w,height:h,scale:2});}).then(function(u){window.parent.postMessage({type:"plotlyImage",key:hash(el.getAttribute("data-fig")),img:u},"*");}).catch(function(){}).then(function(){try{Plotly.purge(tmp);}catch(e){}if(tmp.parentNode)tmp.parentNode.removeChild(tmp);});}
-function say(note,why){if(!note)return;var t=note.getAttribute("data-title");note.textContent="Interactive chart"+(t?": "+t:"")+". "+why;note.style.display="";}
+function say(note,why){if(!note)return;var t=note.getAttribute("data-title");note.textContent=(t?L.chartTitled.replace("{title}",t):L.chart)+" "+why;note.style.display="";}
 function draw(el){
 var note=el.nextElementSibling;
-if(typeof Plotly==="undefined"){say(note,"Interactive charts need a connection to load Plotly, and none was available (Plotly must also be on the library list in Settings > Libraries).");return;}
-var spec;try{spec=JSON.parse(utf8(el.getAttribute("data-fig")));}catch(e){say(note,"The figure could not be read.");return;}
+if(typeof Plotly==="undefined"){say(note,L.noPlotly);return;}
+var spec;try{spec=JSON.parse(utf8(el.getAttribute("data-fig")));}catch(e){say(note,L.unreadable);return;}
 var layout=spec.layout||{},t=theme(dark());
 layout.template=layout.template&&typeof layout.template==="object"?merge(t,layout.template):t;
 var cfg=merge({responsive:true,displaylogo:false},spec.config||{});
-Plotly.newPlot(el,{data:spec.data||[],layout:layout,frames:spec.frames||[],config:cfg}).then(function(){if(note)note.style.display="none";snap(el);var tm;if(el.on)el.on("plotly_relayout",function(){clearTimeout(tm);tm=setTimeout(function(){snap(el);},500);});},function(e){say(note,"The chart could not be drawn: "+(e&&e.message?e.message:e));});}
+Plotly.newPlot(el,{data:spec.data||[],layout:layout,frames:spec.frames||[],config:cfg}).then(function(){if(note)note.style.display="none";snap(el);var tm;if(el.on)el.on("plotly_relayout",function(){clearTimeout(tm);tm=setTimeout(function(){snap(el);},500);});},function(e){say(note,L.drawFailed.replace("{reason}",String(e&&e.message?e.message:e)));});}
 function run(){var els=document.querySelectorAll(".cprs-plotly");for(var i=0;i<els.length;i++)draw(els[i]);}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run);else run();
 })();`.replace(/\n/g, '');
@@ -115,7 +117,12 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 /** The page with Plotly.js and the drawing script added, when it holds a figure. */
 export function plotlyPage(html: string): string {
     if (!hasPlotlyFigure(html)) return html;
-    const add = `${STYLE}<script src="${PLOTLY_URL}" charset="utf-8"></script><script>${RENDER}</script>`;
+    // The notes under a figure that could not be drawn are read by the person, so they are in the interface language.
+    const labels = JSON.stringify({
+        chart: t('plotly.chart'), chartTitled: t('plotly.chartTitled', { title: '{title}' }), noPlotly: t('plotly.noPlotly'),
+        unreadable: t('plotly.unreadable'), drawFailed: t('plotly.drawFailed', { reason: '{reason}' }),
+    }).replace(/</g, '\\u003c');
+    const add = `${STYLE}<script src="${PLOTLY_URL}" charset="utf-8"></script><script>${RENDER.replace('__L__', () => labels)}</script>`;
     const i = html.toLowerCase().lastIndexOf('</body>');
     return i < 0 ? html + add : html.slice(0, i) + add + html.slice(i);
 }

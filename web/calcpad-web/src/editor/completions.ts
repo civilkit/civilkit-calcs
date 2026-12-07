@@ -1,4 +1,5 @@
 import * as monaco from 'monaco-editor';
+import { t } from '../i18n';
 import { buildInsertSnippet, hasSnippetPlaceholders } from 'calcpad-frontend/text/snippet-insert';
 import type { InsertItem } from 'calcpad-frontend/types/snippets';
 import { getActiveDocumentKey, type EditorBridge } from './bridge';
@@ -86,6 +87,10 @@ export function signature(item: InsertItem, sheet: boolean): string {
 
 const GREEK = ['alpha', 'beta', 'gamma', 'delta', 'epsilon', 'zeta', 'eta', 'theta', 'iota', 'kappa', 'lambda', 'mu', 'nu', 'xi', 'pi', 'rho', 'sigma', 'tau', 'upsilon', 'phi', 'chi', 'psi', 'omega'];
 
+function kindWord(kind: 'variable' | 'function' | 'macro' | 'param'): string {
+    return kind === 'variable' ? t('nav.kind.variable') : kind === 'function' ? t('nav.kind.function') : kind === 'macro' ? t('nav.kind.macro') : t('editor.completion.parameter');
+}
+
 interface Named { name: string; detail: string; value?: VarValue; line: number; doc: string; params?: string[]; kind: 'variable' | 'function' | 'macro' | 'param' }
 
 function userItem(n: Named, range: monaco.IRange, sheet: boolean): monaco.languages.CompletionItem {
@@ -102,7 +107,7 @@ function userItem(n: Named, range: monaco.IRange, sheet: boolean): monaco.langua
         kind: n.kind === 'param' ? K.TypeParameter : n.kind === 'variable' ? K.Variable : K.Function,
         insertText: insert,
         insertTextRules: fn ? SNIPPET : undefined,
-        detail: n.kind === 'param' ? 'parameter' : `${n.kind}${n.line >= 0 ? `, line ${n.line + 1}` : ''}`,
+        detail: n.kind === 'param' ? t('editor.completion.parameter') : n.line >= 0 ? t('nav.palette.kindLine', { kind: kindWord(n.kind), line: n.line + 1 }) : kindWord(n.kind),
         documentation: { value: n.doc },
         sortText: sort + n.name,
         filterText: n.name,
@@ -127,18 +132,18 @@ function calcpadNames(bridge: EditorBridge, line0: number, values: Map<string, V
     for (const m of defs.macros) {
         if (!above(m.source, m.lineNumber) || seen.has(m.name)) continue;
         seen.add(m.name);
-        out.push({ name: m.name, kind: 'macro', detail: m.description || 'macro', line: m.source === 'local' ? m.lineNumber : -1, params: m.parameters, doc: userDoc(m.name, undefined, undefined, `(${m.parameters.join('; ')})`) });
+        out.push({ name: m.name, kind: 'macro', detail: m.description || t('nav.kind.macro'), line: m.source === 'local' ? m.lineNumber : -1, params: m.parameters, doc: userDoc(m.name, undefined, undefined, `(${m.parameters.join('; ')})`) });
     }
     for (const f of defs.functions) {
         if (!above(f.source, f.lineNumber) || seen.has(f.name)) continue;
         seen.add(f.name);
-        out.push({ name: f.name, kind: 'function', detail: f.description || f.expression || 'function', line: f.source === 'local' ? f.lineNumber : -1, params: f.parameters.map(p => p.split(':')[0].trim()), doc: userDoc(f.name, f.expression, undefined, `(${f.parameters.join('; ')})`) });
+        out.push({ name: f.name, kind: 'function', detail: f.description || f.expression || t('nav.kind.function'), line: f.source === 'local' ? f.lineNumber : -1, params: f.parameters.map(p => p.split(':')[0].trim()), doc: userDoc(f.name, f.expression, undefined, `(${f.parameters.join('; ')})`) });
     }
     for (const v of defs.variables) {
         if (!above(v.source, v.lineNumber) || seen.has(v.name)) continue;
         seen.add(v.name);
         const value = values?.get(v.name);
-        out.push({ name: v.name, kind: 'variable', detail: v.description || (v.expression ? v.expression : 'variable'), value, line: v.source === 'local' ? v.lineNumber : -1, doc: userDoc(v.name, v.expression, value) });
+        out.push({ name: v.name, kind: 'variable', detail: v.description || (v.expression ? v.expression : t('nav.kind.variable')), value, line: v.source === 'local' ? v.lineNumber : -1, doc: userDoc(v.name, v.expression, value) });
     }
     return out;
 }
@@ -160,7 +165,7 @@ function sheetNames(text: string, lines: string[], line0: number, values: Map<st
         const value = values?.get(spelled.get(s.name)!);
         const expr = head?.[2]?.replace(/\s*\|.*$/, '').replace(/\s*->.*$/, '');
         out.push({
-            name: s.name, kind: params ? 'function' : 'variable', detail: note || expr || 'defined in this sheet', value,
+            name: s.name, kind: params ? 'function' : 'variable', detail: note || expr || t('editor.completion.definedHere'), value,
             line: s.defLine, params, doc: userDoc(s.name, expr, value, params ? `(${params.join(', ')})` : ''),
         });
     }
@@ -201,11 +206,11 @@ async function complete(
     // Units after a number.
     if (ctx.unit) {
         for (const u of sets?.units ?? []) {
-            out.push({ label: { label: u.tag, description: u.description }, kind: K.Unit, insertText: u.tag, detail: u.categoryPath ?? 'unit', documentation: { value: `**${u.description}**` }, sortText: '0' + u.tag, filterText: u.tag, range });
+            out.push({ label: { label: u.tag, description: u.description }, kind: K.Unit, insertText: u.tag, detail: u.categoryPath ?? t('editor.completion.unit'), documentation: { value: `**${u.description}**` }, sortText: '0' + u.tag, filterText: u.tag, range });
         }
         const defs = syntax === 'calcpad' ? bridge.definitions.getCachedDefinitions(getActiveDocumentKey()) : undefined;
         for (const u of defs?.customUnits ?? []) {
-            out.push({ label: { label: u.name, description: u.expression ? `= ${u.expression}` : 'custom unit' }, kind: K.Unit, insertText: u.name, detail: 'custom unit', sortText: '0' + u.name, filterText: u.name, range });
+            out.push({ label: { label: u.name, description: u.expression ? `= ${u.expression}` : t('editor.completion.customUnit') }, kind: K.Unit, insertText: u.name, detail: t('editor.completion.customUnit'), sortText: '0' + u.name, filterText: u.name, range });
         }
         return out;
     }
@@ -223,7 +228,7 @@ async function complete(
         : /^\s*[\p{L}][\p{L}\p{N}_′″₀-₉]*\(([^)]*)\)\s*=(?!=)/u.exec(before);
     if (hm) {
         for (const p of hm[1].split(sheet ? ',' : ';').map(x => x.trim().split(':')[0].replace(/[$?]$/, '')).filter(Boolean)) {
-            out.push(userItem({ name: p, kind: 'param', detail: 'parameter', line: line0, doc: `Parameter of the function on this line.` }, range, sheet));
+            out.push(userItem({ name: p, kind: 'param', detail: t('editor.completion.parameter'), line: line0, doc: t('editor.completion.parameterDoc') }, range, sheet));
         }
     }
 
@@ -242,7 +247,7 @@ async function complete(
                 kind: K.Function,
                 insertText: sheet ? toSheetExpr(snip) : snip,
                 insertTextRules: hasSnippetPlaceholders(f) ? SNIPPET : undefined,
-                detail: f.categoryPath ?? 'function',
+                detail: f.categoryPath ?? t('editor.completion.function'),
                 documentation: { value: docOf(f) },
                 sortText: '3' + name,
                 filterText: name,
@@ -250,7 +255,7 @@ async function complete(
             });
         }
         for (const c of sets.constants) {
-            out.push({ label: { label: c.tag, description: c.description }, kind: K.Constant, insertText: c.tag, detail: 'constant', documentation: { value: `**${c.description}**` }, sortText: '4' + c.tag, filterText: c.tag, range });
+            out.push({ label: { label: c.tag, description: c.description }, kind: K.Constant, insertText: c.tag, detail: t('editor.completion.constant'), documentation: { value: `**${c.description}**` }, sortText: '4' + c.tag, filterText: c.tag, range });
         }
     }
     if (sets && syntax === 'calcpad') {
@@ -264,12 +269,12 @@ async function complete(
             for (const d of sets.commands) out.push(directiveItem(d, range));
         }
         if (ctx.lineStart && !ctx.directive) {
-            for (const s of sets.settings) out.push({ label: { label: s.tag.split(/\s*=/)[0], description: s.description }, kind: K.Property, insertText: s.tag, detail: s.categoryPath ?? 'setting', sortText: '7' + s.tag, filterText: s.tag.split(/\s*=/)[0], range });
+            for (const s of sets.settings) out.push({ label: { label: s.tag.split(/\s*=/)[0], description: s.description }, kind: K.Property, insertText: s.tag, detail: s.categoryPath ?? t('editor.completion.setting'), sortText: '7' + s.tag, filterText: s.tag.split(/\s*=/)[0], range });
         }
     }
     if (sheet && !ctx.directive) {
         for (const g of GREEK) {
-            out.push({ label: { label: g, description: 'Greek letter' }, kind: K.Text, insertText: g, detail: 'Greek letter', sortText: '8' + g, range });
+            out.push({ label: { label: g, description: t('editor.completion.greek') }, kind: K.Text, insertText: g, detail: t('editor.completion.greek'), sortText: '8' + g, range });
         }
     }
     return out;
@@ -284,7 +289,7 @@ function directiveItem(d: InsertItem, range: monaco.IRange): monaco.languages.Co
         kind: d.tag.startsWith('$') ? K.Function : K.Keyword,
         insertText: asSnippet ? buildInsertSnippet(d) : d.tag,
         insertTextRules: asSnippet ? SNIPPET : undefined,
-        detail: d.categoryPath ?? 'directive',
+        detail: d.categoryPath ?? t('editor.completion.directive'),
         documentation: { value: docOf(d) },
         sortText: '6' + d.tag,
         filterText: word,
@@ -298,29 +303,29 @@ function markerItems(range: monaco.IRange, first: boolean): monaco.languages.Com
         label: { label, description: detail }, kind, insertText: text, insertTextRules: SNIPPET, detail, documentation: { value: doc }, sortText: '0' + label, filterText: filter, range,
     });
     const items = [
-        m('if', 'if ${1:condition}:\n\t$0', 'conditional block', 'A block that runs when the condition holds. One line: `if a > 1: "OK" else: "No"`.', K.Keyword),
-        m('else if', 'else if ${1:condition}:\n\t$0', 'another condition', 'The next condition of an `if` block.', K.Keyword),
-        m('else', 'else:\n\t$0', 'else branch', 'The branch of an `if` block that runs when no condition held.', K.Keyword),
-        m('for', 'for ${1:i} in ${2:1}..${3:10}:\n\t$0', 'loop over a range', 'Repeats the indented body. `for i in 1..5 step 2:` counts by 2; `for x in v:` runs over a vector.', K.Keyword),
-        m('while', 'while ${1:condition}:\n\t$0', 'while loop', 'Repeats the indented body while the condition holds.', K.Keyword),
-        m('repeat', 'repeat ${1:n}:\n\t$0', 'repeat n times', 'Repeats the indented body n times.', K.Keyword),
-        m('plot', 'plot ${1:f(x)} for ${2:x} in ${3:0}..${4:10}', 'plot', 'Draws one or more expressions over a range: `plot sin(x), cos(x) for x in 0..2*pi`; `sin(x) as "sine"` names a curve in a legend.', K.Keyword),
-        m('solve', '${1:x0}: solve ${2:f(x)} = ${3:0} for ${4:x} in ${5:0}..${6:10}', 'solve an equation', 'A root of the equation in the range: `x0: solve f(x) = 4 for x in 0..5` (Calcpad `$Root`).', K.Snippet),
-        m('integral', '${1:A}: integral of ${2:f(x)} for ${3:x} in ${4:0}..${5:10}', 'numerical integral', 'The integral over the range: `A: integral of f(x) for x in 0..3` (Calcpad `$Integral`).', K.Snippet),
-        m('slope', '${1:k}: slope of ${2:f(x)} at ${3:x} = ${4:1}', 'derivative at a point', 'The slope at a point: `k: slope of f(x) at x = 3` (Calcpad `$Slope`).', K.Snippet),
-        m('>>', '>> ', 'raw Calcpad line', 'A line passed to the engine as written, so every Calcpad feature stays reachable.', K.Operator),
-        m('```calcpad', '```calcpad\n$0\n```', 'raw Calcpad block', 'Lines between the fences are passed to the engine as written.', K.Snippet),
-        m('```python', '```python\n$0\n```', 'Python block', 'A Python block: what it prints and draws joins the sheet, and `export(name=value)` defines a sheet variable.', K.Snippet),
-        m('$$', '$$\n$0\n$$', 'display formula', 'A LaTeX formula on lines of its own.', K.Snippet),
-        m('input', '${1:name}: ? ${2:6} ${3:m} | ${4:note}', 'number input', 'An input a reader of the sheet can change: a number with its unit and a note.', K.Snippet),
-        m('slider', '${1:name}: ? ${2:6} ${3:m} [${4:2} .. ${5:12}] | ${6:note}', 'slider input', 'A number input drawn as a slider: bounds in square brackets after the default, in the unit of the default, and an optional `step`.', K.Snippet),
-        m('dropdown', '${1:name}: ? [${2:Steel} = ${3:200}, *${4:Timber} = ${5:11}] | ${6:note}', 'drop-down input', 'A list of `label = value`; the option marked `*` starts selected.', K.Snippet),
-        m('radio', '${1:name}: ? (${2:Low} = ${3:1}, ${4:High} = ${5:2}) | ${6:note}', 'radio input', 'The same options in round brackets give radio buttons.', K.Snippet),
-        m('checkbox', '${1:name}: ? ${2:on} | ${3:note}', 'checkbox input', '`on` or `off`; the name is 1 or 0.', K.Snippet),
-        m('break', 'break', 'leave the loop', 'Leaves the enclosing loop.', K.Keyword),
-        m('continue', 'continue', 'next pass', 'Goes on with the next pass of the enclosing loop.', K.Keyword),
+        m('if', 'if ${1:condition}:\n\t$0', t('editor.marker.if.detail'), t('editor.marker.if.doc'), K.Keyword),
+        m('else if', 'else if ${1:condition}:\n\t$0', t('editor.marker.elseIf.detail'), t('editor.marker.elseIf.doc'), K.Keyword),
+        m('else', 'else:\n\t$0', t('editor.marker.else.detail'), t('editor.marker.else.doc'), K.Keyword),
+        m('for', 'for ${1:i} in ${2:1}..${3:10}:\n\t$0', t('editor.marker.for.detail'), t('editor.marker.for.doc'), K.Keyword),
+        m('while', 'while ${1:condition}:\n\t$0', t('editor.marker.while.detail'), t('editor.marker.while.doc'), K.Keyword),
+        m('repeat', 'repeat ${1:n}:\n\t$0', t('editor.marker.repeat.detail'), t('editor.marker.repeat.doc'), K.Keyword),
+        m('plot', 'plot ${1:f(x)} for ${2:x} in ${3:0}..${4:10}', t('editor.marker.plot.detail'), t('editor.marker.plot.doc'), K.Keyword),
+        m('solve', '${1:x0}: solve ${2:f(x)} = ${3:0} for ${4:x} in ${5:0}..${6:10}', t('editor.marker.solve.detail'), t('editor.marker.solve.doc'), K.Snippet),
+        m('integral', '${1:A}: integral of ${2:f(x)} for ${3:x} in ${4:0}..${5:10}', t('editor.marker.integral.detail'), t('editor.marker.integral.doc'), K.Snippet),
+        m('slope', '${1:k}: slope of ${2:f(x)} at ${3:x} = ${4:1}', t('editor.marker.slope.detail'), t('editor.marker.slope.doc'), K.Snippet),
+        m('>>', '>> ', t('editor.marker.raw.detail'), t('editor.marker.raw.doc'), K.Operator),
+        m('```calcpad', '```calcpad\n$0\n```', t('editor.marker.rawBlock.detail'), t('editor.marker.rawBlock.doc'), K.Snippet),
+        m('```python', '```python\n$0\n```', t('editor.marker.pythonBlock.detail'), t('editor.marker.pythonBlock.doc'), K.Snippet),
+        m('$$', '$$\n$0\n$$', t('editor.marker.display.detail'), t('editor.marker.display.doc'), K.Snippet),
+        m('input', '${1:name}: ? ${2:6} ${3:m} | ${4:note}', t('editor.marker.input.detail'), t('editor.marker.input.doc'), K.Snippet),
+        m('slider', '${1:name}: ? ${2:6} ${3:m} [${4:2} .. ${5:12}] | ${6:note}', t('editor.marker.slider.detail'), t('editor.marker.slider.doc'), K.Snippet),
+        m('dropdown', '${1:name}: ? [${2:Steel} = ${3:200}, *${4:Timber} = ${5:11}] | ${6:note}', t('editor.marker.dropdown.detail'), t('editor.marker.dropdown.doc'), K.Snippet),
+        m('radio', '${1:name}: ? (${2:Low} = ${3:1}, ${4:High} = ${5:2}) | ${6:note}', t('editor.marker.radio.detail'), t('editor.marker.radio.doc'), K.Snippet),
+        m('checkbox', '${1:name}: ? ${2:on} | ${3:note}', t('editor.marker.checkbox.detail'), t('editor.marker.checkbox.doc'), K.Snippet),
+        m('break', 'break', t('editor.marker.break.detail'), t('editor.marker.break.doc'), K.Keyword),
+        m('continue', 'continue', t('editor.marker.continue.detail'), t('editor.marker.continue.doc'), K.Keyword),
     ];
-    if (first) items.unshift(m('<!--sheet-->', '<!--sheet-->', 'sheet marker', 'The first line of a sheet; it makes the file a sheet rather than a Calcpad worksheet.', K.Keyword));
+    if (first) items.unshift(m('<!--sheet-->', '<!--sheet-->', t('editor.marker.sheetMarker.detail'), t('editor.marker.sheetMarker.doc'), K.Keyword));
     return items;
 }
 

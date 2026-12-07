@@ -19,6 +19,7 @@
 
 import { reportHeadMarkup } from './report-fonts';
 import { activeFormat, localiseHtml, localiseOmml, withNumberFormatShim } from './number-format';
+import { t } from '../i18n';
 import { showEngineMessages, withMessageCodes } from '../i18n/engine-messages';
 import { inputAlign } from './input-align';
 import { uiAssetsMarkup } from './ui-assets';
@@ -48,17 +49,17 @@ const HIGHLIGHTER_METHODS: Record<string, string> = {
     prettify: 'prettify',
 };
 
-const NEEDS_SERVER: Record<string, string> = {
-    pdf: 'Server PDF export',
-    'pdf/health': 'Server PDF export',
-    'pdf/browser': 'Server PDF export',
-    'pdf/browser/install': 'Server PDF export',
-    'cpdz/decode': 'Compiled .cpdz worksheets',
-    'cpdz/encode': 'Compiled .cpdz worksheets',
-    'portable/bundle': 'Portable worksheets',
-    'portable/package': 'Portable worksheets',
-    'log-level': 'Server logging',
-};
+const NEEDS_SERVER: Record<string, () => string> = (() => {
+    const pdf = () => t('transport.needs.pdf');
+    const cpdz = () => t('transport.needs.cpdz');
+    const portable = () => t('transport.needs.portable');
+    return {
+        pdf, 'pdf/health': pdf, 'pdf/browser': pdf, 'pdf/browser/install': pdf,
+        'cpdz/decode': cpdz, 'cpdz/encode': cpdz,
+        'portable/bundle': portable, 'portable/package': portable,
+        'log-level': () => t('transport.needs.logging'),
+    };
+})();
 
 /**
  * Dark theme, Preview and Input only (`@media screen`: the print frame and every export keep
@@ -440,7 +441,7 @@ function shiftLint(out: string, shift: number): string {
 }
 
 function notAvailable(what: string, reason: string): Response {
-    return new Response(`${what} is not available in the browser build of CivilKit Calcs: ${reason}.`, {
+    return new Response(t('transport.unavailable', { what, reason }), {
         status: 501,
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
     });
@@ -565,7 +566,7 @@ export function installWasmTransport(): WasmTransport {
             rememberRun(results[0]?.runKey, scope);
         } else {
             results = blocks.map(() => ({ parts: [], exports: [], truncated: false,
-                error: { type: '', message: 'Python was not run: this worksheet asks to run Python and the question was answered Not now. Edit the Python or reopen the tab to be asked again.', line: null } }));
+                error: { type: '', message: t('transport.pythonNotRun'), line: null } }));
         }
         const sub = substitute(content, blocks, results);
         request.content = sub.content;
@@ -750,7 +751,7 @@ export function installWasmTransport(): WasmTransport {
             };
             if (out.status) return new Response(out.error ?? '', { status: out.status });
             if (!out.xlsxSheets) {
-                return new Response('The worksheet could not be calculated (check it for macro errors).', { status: 422 });
+                return new Response(t('transport.notCalculated'), { status: 422 });
             }
             let html = out.html ?? '';
             if (pyE) html = plotlyForExport(withFigureImages(panelForExport(resolvePythonLines(html, n => (shE ? sheetLine(shE.sheet, n) : n)))));
@@ -764,7 +765,7 @@ export function installWasmTransport(): WasmTransport {
                 headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
             });
         }
-        if (endpoint in NEEDS_SERVER) return notAvailable(NEEDS_SERVER[endpoint], 'it needs Calcpad.Server');
+        if (endpoint in NEEDS_SERVER) return notAvailable(NEEDS_SERVER[endpoint](), t('transport.needsServer'));
         return notAvailable(endpoint, 'unknown endpoint');
     };
 

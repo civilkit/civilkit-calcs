@@ -4,25 +4,25 @@
       <section class="export-section">
         <h3 class="section-header" @click="toggle('documents')">
           <span class="expand-icon" :class="{ collapsed: isCollapsed('documents') }">&#x25BC;</span>
-          HTML / PDF / Word
+          {{ tr('sidebar.export.documents', {}, 'HTML / PDF / Word') }}
         </h3>
         <div v-show="!isCollapsed('documents')" class="section-body">
           <div v-for="group in visibleExportGroups" :key="group.variant" class="export-group">
             <h4 class="export-group-title" :title="group.detail">{{ group.label }}</h4>
             <div class="header-actions">
-              <button class="btn" @click="$emit('savePdf', group.variant)" :title="`Save this document's ${group.label.toLowerCase()} as a PDF`">
-                Save PDF…
+              <button class="btn" @click="$emit('savePdf', group.variant)" :title="tr('sidebar.export.savePdfTip', { label: group.label.toLowerCase() }, 'Save this document\'s {label} as a PDF')">
+                {{ tr('sidebar.export.savePdf', {}, 'Save PDF…') }}
               </button>
               <button
                 v-if="group.word"
                 class="btn"
                 @click="$emit('saveDocx', group.variant)"
-                :title="`Save this document's ${group.label.toLowerCase()} as a Word .docx file`"
+                :title="tr('sidebar.export.saveWordTip', { label: group.label.toLowerCase() }, 'Save this document\'s {label} as a Word .docx file')"
               >
-                Save Word…
+                {{ tr('sidebar.export.saveWord', {}, 'Save Word…') }}
               </button>
-              <button class="btn" @click="$emit('saveHtml', group.variant)" :title="`Save this document's ${group.label.toLowerCase()} as standalone HTML`">
-                Save HTML…
+              <button class="btn" @click="$emit('saveHtml', group.variant)" :title="tr('sidebar.export.saveHtmlTip', { label: group.label.toLowerCase() }, 'Save this document\'s {label} as standalone HTML')">
+                {{ tr('sidebar.export.saveHtml', {}, 'Save HTML…') }}
               </button>
             </div>
           </div>
@@ -32,12 +32,12 @@
       <section class="export-section">
         <h3 class="section-header" @click="toggle('write')">
           <span class="expand-icon" :class="{ collapsed: isCollapsed('write') }">&#x25BC;</span>
-          Write / Append
+          {{ tr('sidebar.export.write', {}, 'Write / Append') }}
         </h3>
         <div v-show="!isCollapsed('write')" class="section-body">
           <div class="setting-group">
             <label for="writeMode">
-              Write files:
+              {{ tr('sidebar.export.writeFiles', {}, 'Write files:') }}
               <span class="setting-info" :title="writeModeDetail">ⓘ</span>
             </label>
             <select id="writeMode" v-model="localWriteMode" @change="$emit('updateWriteMode', localWriteMode)">
@@ -48,9 +48,9 @@
             <button
               class="btn"
               @click="$emit('writeFilesNow')"
-              title="Run this document now and write its #write/#append files to disk"
+              :title="tr('sidebar.export.writeNowTip', {}, 'Run this document now and write its #write/#append files to disk')"
             >
-              Write to Disk
+              {{ tr('sidebar.export.writeNow', {}, 'Write to Disk') }}
             </button>
           </div>
           <p v-if="writeResult" class="write-result" :class="{ bad: !writeResult.ok }">{{ writeResult.message }}</p>
@@ -60,7 +60,7 @@
       <section class="export-section">
         <h3 class="section-header" @click="toggle('plots')">
           <span class="expand-icon" :class="{ collapsed: isCollapsed('plots') }">&#x25BC;</span>
-          Plots
+          {{ tr('sidebar.export.plots', {}, 'Plots') }}
         </h3>
         <div v-show="!isCollapsed('plots')" class="section-body">
           <div class="header-actions">
@@ -68,37 +68,37 @@
               class="btn"
               :disabled="loading"
               @click="$emit('refreshPlots')"
-              title="Re-run the current document and list its plots"
+              :title="tr('sidebar.export.refreshTip', {}, 'Re-run the current document and list its plots')"
             >
-              {{ loading ? 'Loading…' : 'Refresh' }}
+              {{ loading ? tr('sidebar.export.loading', {}, 'Loading…') : tr('sidebar.refresh', {}, 'Refresh') }}
             </button>
             <button
               class="btn"
               :disabled="loading || plots.length === 0"
               @click="$emit('savePlotsZip')"
-              title="Download every plot as a single ZIP archive"
+              :title="tr('sidebar.export.zipTip', {}, 'Download every plot as a single ZIP archive')"
             >
-              Download all (ZIP)
+              {{ tr('sidebar.export.zip', {}, 'Download all (ZIP)') }}
             </button>
           </div>
 
           <p v-if="!loading && plots.length === 0" class="empty">
-            No plots in the current document.
+            {{ tr('sidebar.export.noPlots', {}, 'No plots in the current document.') }}
           </p>
 
           <ul v-if="plots.length > 0" class="plots-list">
             <li v-for="p in plots" :key="p.index" class="plot-item">
-              <img class="thumb" :src="p.dataUri" :alt="`Plot ${p.index + 1}`" />
+              <img class="thumb" :src="p.dataUri" :alt="tr('sidebar.export.plotAlt', { n: p.index + 1 }, 'Plot {n}')" />
               <div class="plot-meta">
-                <div class="plot-name">Plot {{ p.index + 1 }}.{{ p.ext }}</div>
+                <div class="plot-name">{{ tr('sidebar.export.plotName', { n: p.index + 1, ext: p.ext }, 'Plot {n}.{ext}') }}</div>
                 <div class="plot-size">{{ formatSize(p.sizeBytes) }}</div>
               </div>
               <button
                 class="btn"
                 @click="$emit('savePlot', p.index)"
-                title="Download this plot as an image file"
+                :title="tr('sidebar.export.savePlotTip', {}, 'Download this plot as an image file')"
               >
-                Save…
+                {{ tr('sidebar.export.savePlot', {}, 'Save…') }}
               </button>
             </li>
           </ul>
@@ -108,18 +108,18 @@
       <section v-if="showPortable" class="export-section">
         <h3 class="section-header" @click="toggle('portable')">
           <span class="expand-icon" :class="{ collapsed: isCollapsed('portable') }">&#x25BC;</span>
-          Portable Exports
+          {{ tr('sidebar.export.portable', {}, 'Portable Exports') }}
         </h3>
         <div v-show="!isCollapsed('portable')" class="section-body">
           <div v-if="!isCompiled" class="export-group">
-            <h4 class="export-group-title" :title="COMPILED_DETAIL">Compiled worksheet</h4>
+            <h4 class="export-group-title" :title="compiledDetail()">{{ tr('sidebar.export.compiled', {}, 'Compiled worksheet') }}</h4>
             <div class="header-actions">
               <button
                 class="btn"
                 @click="$emit('saveCompiled')"
-                title="Save this document as a compiled .cpdz worksheet"
+                :title="tr('sidebar.export.saveCompiledTip', {}, 'Save this document as a compiled .cpdz worksheet')"
               >
-                Save Compiled…
+                {{ tr('sidebar.export.saveCompiled', {}, 'Save Compiled…') }}
               </button>
             </div>
           </div>
@@ -127,14 +127,14 @@
           <!-- Not in the browser: the references are read from the folder the document is saved
                in, and there is neither in a browser tab. -->
           <div v-if="!versionConfig.isWeb && !isCompiled" class="export-group">
-            <h4 class="export-group-title" :title="PORTABLE_DETAIL">Portable package</h4>
+            <h4 class="export-group-title" :title="portableDetail()">{{ tr('sidebar.export.package', {}, 'Portable package') }}</h4>
             <div class="header-actions">
               <button
                 class="btn"
                 @click="$emit('savePortable')"
-                title="Save this document and everything it references as a ZIP that runs anywhere"
+                :title="tr('sidebar.export.exportPortableTip', {}, 'Save this document and everything it references as a ZIP that runs anywhere')"
               >
-                Export Portable…
+                {{ tr('sidebar.export.exportPortable', {}, 'Export Portable…') }}
               </button>
             </div>
           </div>
@@ -151,6 +151,7 @@ import type { WriteMode } from '../../types/settings'
 import { WRITE_MODE_OPTIONS } from '../../types/settings'
 import type { VersionConfig } from '../types'
 import { DEFAULT_VERSION_CONFIG } from '../types'
+import { t as tr } from '../../i18n-hook'
 
 export interface PlotSummary {
   index: number
@@ -161,42 +162,36 @@ export interface PlotSummary {
 
 // Each group's `detail` is the title's tooltip rather than body text: the tab is a column
 // of buttons, and spelling every variant out inline buried them.
-const COMPILED_DETAIL =
-  'A .cpdz for handing out: it opens as an input form with the source locked, '
-  + 'and referenced images are embedded so it travels as one file.'
+const compiledDetail = (): string => tr('sidebar.export.compiledDetail', {}, 'A .cpdz for handing out: it opens as an input form with the source locked, and referenced images are embedded so it travels as one file.')
 
-const PORTABLE_DETAIL =
-  'A ZIP holding this document as text beside a folder of everything it references, '
-  + 'with the paths rewritten to reach them there. For a recipient who has to read or '
-  + 'edit the calculation, not just fill it in. Everything travels: a {project}, {library} '
-  + 'or {user} reference is resolved here and packed, and an absolute #write target lands '
-  + 'beside the unpacked document.'
+// {project}, {library} and {user} are literal path variables, passed through as parameters so they survive translation.
+const portableDetail = (): string => tr('sidebar.export.packageDetail', { project: '{project}', library: '{library}', user: '{user}' }, 'A ZIP holding this document as text beside a folder of everything it references, with the paths rewritten to reach them there. For a recipient who has to read or edit the calculation, not just fill it in. Everything travels: a {project}, {library} or {user} reference is resolved here and packed, and an absolute #write target lands beside the unpacked document.')
 
 // Report first: it is the default rendering everywhere else, so it reads as the one to
 // reach for. A form and a code listing have no meaningful Word form, hence `word: false`.
-const EXPORT_GROUPS: { variant: ExportVariant; label: string; detail: string; word: boolean }[] = [
+const exportGroups = (): { variant: ExportVariant; label: string; detail: string; word: boolean }[] => [
   {
     variant: 'report',
-    label: 'Report',
-    detail: '#pre hidden, #post shown, entered #UI values applied.',
+    label: tr('sidebar.export.group.report', {}, 'Report'),
+    detail: tr('sidebar.export.group.reportDetail', {}, '#pre hidden, #post shown, entered #UI values applied.'),
     word: true,
   },
   {
     variant: 'preview',
-    label: 'Preview',
-    detail: 'What the results pane shows: #pre and #post, and the same #UI values it renders.',
+    label: tr('sidebar.export.group.preview', {}, 'Preview'),
+    detail: tr('sidebar.export.group.previewDetail', {}, 'What the results pane shows: #pre and #post, and the same #UI values it renders.'),
     word: true,
   },
   {
     variant: 'input',
-    label: 'Input form',
-    detail: 'The #UI form itself, #post hidden. Exported controls are static.',
+    label: tr('sidebar.export.group.input', {}, 'Input form'),
+    detail: tr('sidebar.export.group.inputDetail', {}, 'The #UI form itself, #post hidden. Exported controls are static.'),
     word: false,
   },
   {
     variant: 'unwrapped',
-    label: 'Unwrapped',
-    detail: 'The source listing with macros and includes resolved.',
+    label: tr('sidebar.export.group.unwrapped', {}, 'Unwrapped'),
+    detail: tr('sidebar.export.group.unwrappedDetail', {}, 'The source listing with macros and includes resolved.'),
     word: false,
   },
 ]
@@ -219,8 +214,8 @@ const props = withDefaults(defineProps<{
 const SOURCE_EXPORT_VARIANTS: ExportVariant[] = ['preview', 'unwrapped']
 const visibleExportGroups = computed(() =>
   props.isCompiled
-    ? EXPORT_GROUPS.filter(g => !SOURCE_EXPORT_VARIANTS.includes(g.variant))
-    : EXPORT_GROUPS
+    ? exportGroups().filter(g => !SOURCE_EXPORT_VARIANTS.includes(g.variant))
+    : exportGroups()
 )
 
 // Both entries are hidden for a compiled worksheet, and the portable package also in the

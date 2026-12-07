@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import * as monaco from 'monaco-editor';
 import { getActiveDocumentKey, type EditorBridge } from './bridge';
 import {
@@ -47,31 +48,31 @@ export function registerFormattingCommands(
     const KC = monaco.KeyCode;
 
     // Inline formatting
-    add('calcpad.formatBold',         'CalcpadCE: Bold',         [KM.CtrlCmd | KC.KeyB], () => wrapInline(editor, bridge, 'bold'));
-    add('calcpad.formatItalic',       'CalcpadCE: Italic',       [KM.CtrlCmd | KC.KeyI], () => wrapInline(editor, bridge, 'italic'));
-    add('calcpad.formatUnderline',    'CalcpadCE: Underline',    [KM.CtrlCmd | KC.KeyU], () => wrapInline(editor, bridge, 'underline'));
-    add('calcpad.formatSubscript',    'CalcpadCE: Subscript',    sys([KM.CtrlCmd | KC.Equal]), () => wrapInline(editor, bridge, 'subscript'));
-    add('calcpad.formatSuperscript',  'CalcpadCE: Superscript',  sys([KM.CtrlCmd | KM.Shift | KC.Equal]), () => wrapInline(editor, bridge, 'superscript'));
+    add('calcpad.formatBold',         t('editor.command.bold'),         [KM.CtrlCmd | KC.KeyB], () => wrapInline(editor, bridge, 'bold'));
+    add('calcpad.formatItalic',       t('editor.command.italic'),       [KM.CtrlCmd | KC.KeyI], () => wrapInline(editor, bridge, 'italic'));
+    add('calcpad.formatUnderline',    t('editor.command.underline'),    [KM.CtrlCmd | KC.KeyU], () => wrapInline(editor, bridge, 'underline'));
+    add('calcpad.formatSubscript',    t('editor.command.subscript'),    sys([KM.CtrlCmd | KC.Equal]), () => wrapInline(editor, bridge, 'subscript'));
+    add('calcpad.formatSuperscript',  t('editor.command.superscript'),  sys([KM.CtrlCmd | KM.Shift | KC.Equal]), () => wrapInline(editor, bridge, 'superscript'));
 
     // Headings (Ctrl+1..Ctrl+6)
     const digitKeys = [KC.Digit1, KC.Digit2, KC.Digit3, KC.Digit4, KC.Digit5, KC.Digit6];
     for (let i = 0; i < 6; i++) {
         const level = i + 1;
-        add(`calcpad.formatHeading${level}`, `CalcpadCE: Heading ${level}`,
+        add(`calcpad.formatHeading${level}`, t('editor.command.heading', { level }),
             sys([KM.CtrlCmd | digitKeys[i]]),
             () => insertHeading(editor, bridge, level));
     }
 
     // Block elements
-    add('calcpad.formatParagraph',    'CalcpadCE: Paragraph',     sys([KM.CtrlCmd | KC.KeyL]), () => insertParagraph(editor, bridge));
-    add('calcpad.formatLineBreak',    'CalcpadCE: Line Break',    sys([KM.CtrlCmd | KC.KeyR]), () => insertLineBreak(editor, bridge));
-    add('calcpad.formatBulletedList', 'CalcpadCE: Bulleted List', sys([KM.CtrlCmd | KM.Shift | KC.KeyL]), () => insertBulletedList(editor, bridge));
-    add('calcpad.formatNumberedList', 'CalcpadCE: Numbered List', sys([KM.CtrlCmd | KM.Shift | KC.KeyN]), () => insertNumberedList(editor, bridge));
+    add('calcpad.formatParagraph',    t('editor.command.paragraph'),     sys([KM.CtrlCmd | KC.KeyL]), () => insertParagraph(editor, bridge));
+    add('calcpad.formatLineBreak',    t('editor.command.lineBreak'),    sys([KM.CtrlCmd | KC.KeyR]), () => insertLineBreak(editor, bridge));
+    add('calcpad.formatBulletedList', t('editor.command.bulletedList'), sys([KM.CtrlCmd | KM.Shift | KC.KeyL]), () => insertBulletedList(editor, bridge));
+    add('calcpad.formatNumberedList', t('editor.command.numberedList'), sys([KM.CtrlCmd | KM.Shift | KC.KeyN]), () => insertNumberedList(editor, bridge));
 
     // Comments
-    add('calcpad.toggleComment',  'CalcpadCE: Toggle Comment',   sys([KM.CtrlCmd | KC.KeyQ]), () => toggleComment(editor, bridge));
-    add('calcpad.uncomment',      'CalcpadCE: Uncomment',        sys([KM.CtrlCmd | KM.Shift | KC.KeyQ]), () => uncomment(editor, bridge));
-    add('calcpad.pasteAsComment', 'CalcpadCE: Paste as Comment', sys([KM.CtrlCmd | KM.Shift | KC.KeyV]), () => pasteAsComment(editor, bridge));
+    add('calcpad.toggleComment',  t('editor.command.toggleComment'),   sys([KM.CtrlCmd | KC.KeyQ]), () => toggleComment(editor, bridge));
+    add('calcpad.uncomment',      t('editor.command.uncomment'),        sys([KM.CtrlCmd | KM.Shift | KC.KeyQ]), () => uncomment(editor, bridge));
+    add('calcpad.pasteAsComment', t('editor.command.pasteAsComment'), sys([KM.CtrlCmd | KM.Shift | KC.KeyV]), () => pasteAsComment(editor, bridge));
 
     return { dispose() { for (const d of disposables) d.dispose(); } };
 }

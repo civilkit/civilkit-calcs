@@ -1,4 +1,5 @@
 import * as monaco from 'monaco-editor';
+import { t } from '../i18n';
 import { convertLegacyInputsInLine } from '../wasm/legacy-input';
 
 /** The linter's code for a deprecated `name = ? {default}` field (CPD-3419). */
@@ -23,7 +24,7 @@ export function registerLegacyInputFix(): monaco.IDisposable {
                 const fixed = convertLegacyInputsInLine(text);
                 if (!fixed.converted) continue;
                 actions.push({
-                    title: 'Convert to #UI',
+                    title: t('legacyInput.convert'),
                     kind: 'quickfix',
                     diagnostics: [marker],
                     isPreferred: true,

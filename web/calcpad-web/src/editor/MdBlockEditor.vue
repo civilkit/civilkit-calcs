@@ -10,6 +10,7 @@ import { callCommand, getMarkdown } from '@milkdown/kit/utils'
 import '@milkdown/kit/prose/view/style/prosemirror.css'
 import { ProseToolbar, isTouchDevice } from './prose-toolbar'
 import type { ProseAction } from './prose-format'
+import { t } from '../i18n'
 
 const props = defineProps<{ markdown: string }>()
 const emit = defineEmits<{ (e: 'apply', baseline: string, edited: string): void; (e: 'cancel'): void }>()
@@ -112,9 +113,9 @@ function doToolbar(a: ProseAction): void {
     case 'italic': return run(toggleEmphasisCommand.key)
     case 'code': return run(toggleInlineCodeCommand.key)
     case 'link': {
-      const t = schema.marks.link
-      if (t && !selection.empty && doc.rangeHasMark(selection.from, selection.to, t)) return run(toggleLinkCommand.key, { href: '' })
-      const href = window.prompt('Link address', 'https://')
+      const linkMark = schema.marks.link
+      if (linkMark && !selection.empty && doc.rangeHasMark(selection.from, selection.to, linkMark)) return run(toggleLinkCommand.key, { href: '' })
+      const href = window.prompt(t('app.mdEditor.linkPrompt'), 'https://')
       if (href) run(toggleLinkCommand.key, { href })
       return
     }
@@ -145,24 +146,24 @@ function run(key: Parameters<typeof callCommand>[0], payload?: unknown): void {
 
 <template>
   <div ref="host" class="md-block" @keydown.esc.stop.prevent="emit('cancel')" @keydown.ctrl.enter.stop.prevent="apply" @keydown.meta.enter.stop.prevent="apply">
-    <div class="md-block-bar" role="toolbar" aria-label="Text formatting">
-      <button type="button" title="Bold (Ctrl+B)" @mousedown.prevent @click="run(toggleStrongCommand.key)"><b>B</b></button>
-      <button type="button" title="Italic (Ctrl+I)" @mousedown.prevent @click="run(toggleEmphasisCommand.key)"><i>I</i></button>
-      <button type="button" title="Heading 2" @mousedown.prevent @click="run(wrapInHeadingCommand.key, 2)">H2</button>
-      <button type="button" title="Heading 3" @mousedown.prevent @click="run(wrapInHeadingCommand.key, 3)">H3</button>
-      <button type="button" title="Plain paragraph" @mousedown.prevent @click="run(wrapInHeadingCommand.key, 0)">¶</button>
-      <button type="button" title="Bulleted list" @mousedown.prevent @click="run(wrapInBulletListCommand.key)">•</button>
+    <div class="md-block-bar" role="toolbar" :aria-label="t('app.mdEditor.toolbar')">
+      <button type="button" :title="t('app.mdEditor.bold')" @mousedown.prevent @click="run(toggleStrongCommand.key)"><b>B</b></button>
+      <button type="button" :title="t('app.mdEditor.italic')" @mousedown.prevent @click="run(toggleEmphasisCommand.key)"><i>I</i></button>
+      <button type="button" :title="t('app.mdEditor.h2')" @mousedown.prevent @click="run(wrapInHeadingCommand.key, 2)">H2</button>
+      <button type="button" :title="t('app.mdEditor.h3')" @mousedown.prevent @click="run(wrapInHeadingCommand.key, 3)">H3</button>
+      <button type="button" :title="t('app.mdEditor.paragraph')" @mousedown.prevent @click="run(wrapInHeadingCommand.key, 0)">¶</button>
+      <button type="button" :title="t('app.mdEditor.bullets')" @mousedown.prevent @click="run(wrapInBulletListCommand.key)">•</button>
       <span class="md-block-sep"></span>
-      <button type="button" title="Insert a table" @mousedown.prevent @click="run(insertTableCommand.key, { row: 3, col: 3 })">Table</button>
-      <button type="button" title="Add a row below" @mousedown.prevent @click="run(addRowAfterCommand.key)">+ Row</button>
-      <button type="button" title="Add a column to the right" @mousedown.prevent @click="run(addColAfterCommand.key)">+ Col</button>
-      <button type="button" title="Delete the selected rows or columns (drag across cells to select)" @mousedown.prevent @click="run(deleteSelectedCellsCommand.key)">Delete</button>
+      <button type="button" :title="t('app.mdEditor.tableTip')" @mousedown.prevent @click="run(insertTableCommand.key, { row: 3, col: 3 })">{{ t('app.mdEditor.table') }}</button>
+      <button type="button" :title="t('app.mdEditor.rowTip')" @mousedown.prevent @click="run(addRowAfterCommand.key)">{{ t('app.mdEditor.row') }}</button>
+      <button type="button" :title="t('app.mdEditor.colTip')" @mousedown.prevent @click="run(addColAfterCommand.key)">{{ t('app.mdEditor.col') }}</button>
+      <button type="button" :title="t('app.mdEditor.deleteTip')" @mousedown.prevent @click="run(deleteSelectedCellsCommand.key)">{{ t('app.block.delete') }}</button>
     </div>
     <div ref="root" class="md-block-body"></div>
     <div class="line-edit-foot">
-      <span class="md-keys">Ctrl+Enter or click away to apply · Esc to cancel</span>
-      <button class="modal-btn primary" @click="apply">Apply</button>
-      <button class="modal-btn" @click="emit('cancel')">Cancel</button>
+      <span class="md-keys">{{ t('app.mdEditor.keys') }}</span>
+      <button class="modal-btn primary" @click="apply">{{ t('settings.common.apply') }}</button>
+      <button class="modal-btn" @click="emit('cancel')">{{ t('settings.libraries.cancel') }}</button>
     </div>
   </div>
 </template>

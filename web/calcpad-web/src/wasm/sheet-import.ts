@@ -4,6 +4,7 @@
 // cursor (sheet-import-lines.ts), with a quiet source comment above them. The values are copied, so the sheet carries them
 // and prints without the file; formulas are not recalculated and there is no link back to the file. All cell text is put
 // in the page with textContent. The panel is not modal, so the cursor can be moved in the editor between additions.
+import { t } from '../i18n';
 import {
     cellAt, colName, displayValue, parseWorkbook, rangeA1, SPREADSHEET_EXT, type SheetData, type Workbook,
 } from './sheet-import-parse';
@@ -87,7 +88,7 @@ function notice(title: string, text: string): void {
     box.setAttribute('role', 'alertdialog');
     box.setAttribute('aria-label', title);
     box.append(el('h3', '', title), el('p', '', text));
-    const ok = el('button', '', 'OK');
+    const ok = el('button', '', t('sheetImport.ok'));
     const done = () => { back.remove(); document.removeEventListener('keydown', onKey, true); };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' || e.key === 'Enter') { e.stopPropagation(); done(); } };
     ok.onclick = done;
@@ -114,8 +115,8 @@ const activeEditor = (): EditorLike | null => (window as unknown as { calcpadAct
 export function insertAtCursor(text: string): { ok: boolean; message: string; line?: number } {
     const ed = activeEditor();
     const model = ed?.getModel();
-    if (!ed || !model) return { ok: false, message: 'There is no open file to add to. Create a sheet first (File > New sheet).' };
-    if (model.getLanguageId() !== 'calcpad-sheet') return { ok: false, message: 'The active file is not a sheet, so these lines do not fit. Use File > New sheet, or switch to a sheet tab.' };
+    if (!ed || !model) return { ok: false, message: t('sheetImport.error.noFile') };
+    if (model.getLanguageId() !== 'calcpad-sheet') return { ok: false, message: t('sheetImport.error.notSheet') };
     const pos = ed.getPosition() ?? { lineNumber: model.getValue().split('\n').length, column: 1 };
     const ln = pos.lineNumber;
     const content = model.getLineContent(ln);
@@ -176,15 +177,15 @@ export class SheetImport {
 
     async openFile(file: File): Promise<void> {
         if (!SPREADSHEET_EXT.test(file.name) && !/\.xls$/i.test(file.name)) {
-            notice('Import spreadsheet', `${file.name} is not a spreadsheet this reads. Choose a .xlsx, .xlsm, .csv or .tsv file.`);
+            notice(t('sheetImport.title'), t('sheetImport.error.notSpreadsheet', { name: file.name }));
             return;
         }
         try {
-            if (file.size > 5 * 1024 * 1024) throw new Error(`This file is ${(file.size / 1048576).toFixed(1)} MB. Files over 5 MB are not imported; save the part you need as .csv.`);
+            if (file.size > 5 * 1024 * 1024) throw new Error(t('sheetImport.error.tooBig', { size: (file.size / 1048576).toFixed(1) }));
             const wb = await parseWorkbook(file.name, new Uint8Array(await file.arrayBuffer()));
             this.show(wb);
         } catch (e) {
-            notice('Import spreadsheet', `${file.name}: ${e instanceof Error ? e.message : String(e)}`);
+            notice(t('sheetImport.title'), `${file.name}: ${e instanceof Error ? e.message : String(e)}`);
         }
     }
 
@@ -215,47 +216,47 @@ export class SheetImport {
         }
         const root = el('div', 'sip');
         root.setAttribute('role', 'dialog');
-        root.setAttribute('aria-label', 'Import spreadsheet');
+        root.setAttribute('aria-label', t('sheetImport.title'));
         const head = el('div', 'sip-head');
-        const close = el('button', '', 'Close');
+        const close = el('button', '', t('sheetImport.close'));
         close.setAttribute('data-sip', 'close');
         close.onclick = () => this.close();
         const file = el('div', 'sip-file');
         file.title = wb.fileName;
         file.textContent = wb.fileName;
-        head.append(el('div', 'sip-title', 'Import spreadsheet'), file, close);
-        const note = el('div', 'sip-note', 'Pick a cell or a range and add it to the sheet at the cursor. The values are copied as plain lines. Formulas are not recalculated and there is no link back to the file: the values the file stored are used.');
+        head.append(el('div', 'sip-title', t('sheetImport.title')), file, close);
+        const note = el('div', 'sip-note', t('sheetImport.note'));
         const tabs = el('div', 'sip-tabs');
         tabs.setAttribute('role', 'tablist');
         const grid = el('div', 'sip-grid');
         grid.setAttribute('data-sip', 'grid');
         const bar = el('div', 'sip-bar');
-        const sel = el('span', 'sip-sel', 'No selection');
+        const sel = el('span', 'sip-sel', t('sheetImport.noSelection'));
         sel.setAttribute('data-sip', 'selection');
-        const rangeBtn = el('button', '', 'Select range');
+        const rangeBtn = el('button', '', t('sheetImport.selectRange'));
         rangeBtn.setAttribute('aria-pressed', 'false');
-        rangeBtn.title = 'On a touch screen: tap a cell, switch this on, then tap the far corner of the range';
+        rangeBtn.title = t('sheetImport.selectRangeTip');
         rangeBtn.onclick = () => { this.rangeMode = !this.rangeMode; rangeBtn.setAttribute('aria-pressed', String(this.rangeMode)); rangeBtn.style.outline = this.rangeMode ? '2px solid var(--vscode-focusBorder,#0e639c)' : ''; };
         const top = el('div', 'sip-row');
         top.append(sel, rangeBtn);
         const fields = el('div', 'sip-row');
-        const nameWrap = el('label', '', 'Name');
+        const nameWrap = el('label', '', t('sheetImport.name'));
         const name = el('input', 'sip-name');
         name.type = 'text';
-        name.setAttribute('aria-label', 'Name');
+        name.setAttribute('aria-label', t('sheetImport.name'));
         name.setAttribute('data-sip', 'name');
         name.autocapitalize = 'off';
         name.spellcheck = false;
         nameWrap.append(name);
-        const unitWrap = el('label', '', 'Unit');
+        const unitWrap = el('label', '', t('sheetImport.unit'));
         const unit = el('input', 'sip-unit');
         unit.type = 'text';
-        unit.setAttribute('aria-label', 'Unit');
+        unit.setAttribute('aria-label', t('sheetImport.unit'));
         unit.setAttribute('data-sip', 'unit');
         unit.autocapitalize = 'off';
         unit.spellcheck = false;
         unitWrap.append(unit);
-        const asInputWrap = el('label', '', 'Rows as inputs');
+        const asInputWrap = el('label', '', t('sheetImport.rowsAsInputs'));
         const asInput = el('input');
         asInput.type = 'checkbox';
         asInput.setAttribute('data-sip', 'as-input');
@@ -268,10 +269,10 @@ export class SheetImport {
             b.onclick = fn;
             return b;
         };
-        const bIn = mk('Add as input', 'add-input', true, () => this.add('input'));
-        const bVal = mk('Add as value', 'add-value', true, () => this.add('value'));
-        const bTab = mk('Add as table', 'add-table', true, () => this.add('table'));
-        const bRows = mk('Add labelled rows', 'add-rows', true, () => this.add('rows'));
+        const bIn = mk(t('sheetImport.addInput'), 'add-input', true, () => this.add('input'));
+        const bVal = mk(t('sheetImport.addValue'), 'add-value', true, () => this.add('value'));
+        const bTab = mk(t('sheetImport.addTable'), 'add-table', true, () => this.add('table'));
+        const bRows = mk(t('sheetImport.addRows'), 'add-rows', true, () => this.add('rows'));
         buttons.append(bIn, bVal, bTab, bRows);
         const hint = el('div', 'sip-hint');
         hint.setAttribute('data-sip', 'hint');
@@ -356,12 +357,12 @@ export class SheetImport {
         table.addEventListener('click', (e) => this.onClick(e));
         grid.append(table);
         if (s.nrows > nr) {
-            const more = el('button', 'sip-more', `Show ${Math.min(ROW_STEP, s.nrows - nr)} more rows (${nr} of ${s.nrows} shown)`);
+            const more = el('button', 'sip-more', t('sheetImport.showMore', { more: Math.min(ROW_STEP, s.nrows - nr), shown: nr, total: s.nrows }));
             more.onclick = () => { this.shownRows += ROW_STEP; this.buildGrid(); this.paintSelection(); };
             grid.append(more);
         }
-        if (s.ncols > nc) grid.append(el('div', 'sip-hint', `Only the first ${MAX_SHOWN_COLS} of ${s.ncols} columns are shown.`));
-        if (!s.cells.size) grid.append(el('div', 'sip-hint', 'This sheet has no values.'));
+        if (s.ncols > nc) grid.append(el('div', 'sip-hint', t('sheetImport.onlyCols', { shown: MAX_SHOWN_COLS, total: s.ncols })));
+        if (!s.cells.size) grid.append(el('div', 'sip-hint', t('sheetImport.noValues')));
         this.paintSelection();
     }
 
@@ -432,7 +433,7 @@ export class SheetImport {
         const q = this.rect();
         const single = !!q && q.r0 === q.r1 && q.c0 === q.c1;
         const multi = !!q && !single;
-        u.sel.textContent = q ? `${this.sheet.name}!${rangeA1(q.r0, q.c0, q.r1, q.c1)}` : 'No selection';
+        u.sel.textContent = q ? `${this.sheet.name}!${rangeA1(q.r0, q.c0, q.r1, q.c1)}` : t('sheetImport.noSelection');
         u.bIn.hidden = u.bVal.hidden = !single && !!q;
         u.bTab.hidden = u.bRows.hidden = !multi && !!q;
         u.asInputWrap.hidden = !multi;
@@ -440,7 +441,7 @@ export class SheetImport {
         u.unitWrap.hidden = !q;
         if (multi) u.unitWrap.hidden = false;
         u.bIn.disabled = u.bVal.disabled = u.bTab.disabled = u.bRows.disabled = !q;
-        if (!q) { u.hint.textContent = 'Click a cell, or drag over a range. Grey italic cells hold formulas; their stored value is used.'; return; }
+        if (!q) { u.hint.textContent = t('sheetImport.hint.none'); return; }
         if (selectionChanged) {
             const used = this.usedNames();
             if (single) {
@@ -462,10 +463,10 @@ export class SheetImport {
             u.nameWrap.hidden = n == null;
             u.unitWrap.hidden = n == null;
             u.hint.textContent = n == null
-                ? 'This cell has no number. Select a number, or a range for a table.'
-                : cell!.f !== undefined ? 'A formula cell: add it as a value (the stored result). Only a constant can be an input.' : 'A constant: add it as an input (the reader can change it) or as a fixed value.';
+                ? t('sheetImport.hint.noNumber')
+                : cell!.f !== undefined ? t('sheetImport.hint.formula') : t('sheetImport.hint.constant');
         } else {
-            u.hint.textContent = 'Table: numbers become a vector or matrix named above; text becomes a report table. Labelled rows: first column is the label, second the value (a third column may hold the unit).';
+            u.hint.textContent = t('sheetImport.hint.range');
         }
     }
 
@@ -479,11 +480,11 @@ export class SheetImport {
         const unit = this.ui.unit.value.trim();
         try {
             if (kind !== 'rows') {
-                if (!/^[\p{L}_][\p{L}\p{N}_']*$/u.test(name)) throw new Error('The name must start with a letter and use letters, digits and _ only.');
+                if (!/^[\p{L}_][\p{L}\p{N}_']*$/u.test(name)) throw new Error(t('sheetImport.error.name'));
                 const free = uniqueName(name, used);
                 if (free !== name) { this.ui.name.value = free; name = free; }
             }
-            if (/\s/.test(unit)) throw new Error('The unit cannot contain spaces. Write a product as kN*m and a quotient as kN/m.');
+            if (/\s/.test(unit)) throw new Error(t('sheetImport.error.unit'));
             let built: Built;
             if (kind === 'input') built = buildInput(s, file, q.r0, q.c0, name, unit, this.labelNote());
             else if (kind === 'value') built = buildValue(s, file, q.r0, q.c0, name, unit, this.labelNote());
@@ -496,7 +497,7 @@ export class SheetImport {
                 const td = this.cells.get(`${m.r}:${m.c}`);
                 if (td) { td.classList.add('added'); td.dataset.name = m.name; }
             }
-            this.setStatus(`${built.summary} at line ${res.line}.`);
+            this.setStatus(t('sheetImport.added', { summary: built.summary, line: res.line ?? 0 }));
             if (kind !== 'rows') {
                 const nu = this.usedNames();
                 this.ui.name.value = uniqueName(name, nu);

@@ -1,6 +1,7 @@
 // calcpad-rs: wires the browser build's file handling (web-files.ts, library.ts) into
 // calcpad-web. Called once from main.ts in the web (non-Tauri) build.
 
+import { t } from '../i18n';
 import { FileLibrary } from './library';
 import type { WasmTransport } from './transport';
 import { type TabsLike, WebFiles } from './web-files';
@@ -54,11 +55,11 @@ export function installWebFiles(transport: WasmTransport, host: Host): WebFiles 
     const wanted = new URLSearchParams(window.location.search).get('sample');
     if (wanted) {
         void samples.openByKey(wanted).then((found) => {
-            if (!found) host.appendOutput('warn', `No sample named "${wanted}".`);
+            if (!found) host.appendOutput('warn', t('setup.noSample', { name: wanted }));
             const url = new URL(window.location.href);
             url.searchParams.delete('sample');
             window.history.replaceState(null, '', url.href);
-        }, (e) => host.appendOutput('error', `The sample could not be opened: ${e instanceof Error ? e.message : String(e)}`));
+        }, (e) => host.appendOutput('error', t('samples.error.open', { reason: e instanceof Error ? e.message : String(e) })));
     }
     (window as unknown as { calcpadFiles: unknown }).calcpadFiles = { files, library, samples };
     return files;

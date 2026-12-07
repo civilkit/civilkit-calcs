@@ -1,21 +1,21 @@
 <template>
   <div class="formatting-tab">
     <div class="formatting-container p-3">
-      <h3 class="section-title">Prettify</h3>
+      <h3 class="section-title">{{ tr('sidebar.dialog.formatting', {}, 'Prettify') }}</h3>
       <p class="section-desc">
-        Auto-indents the active document. Content is not modified outside of whitespace.
+        {{ tr('sidebar.formatting.desc', {}, 'Auto-indents the active document. Content is not modified outside of whitespace.') }}
       </p>
 
       <div class="form-row">
-        <label for="indentStyle">Indent style</label>
+        <label for="indentStyle">{{ tr('sidebar.formatting.indentStyle', {}, 'Indent style') }}</label>
         <select id="indentStyle" :value="indentStyle" @change="onIndentStyleChange">
-          <option value="tab">Tab</option>
-          <option value="space">Space</option>
+          <option value="tab">{{ tr('sidebar.formatting.tab', {}, 'Tab') }}</option>
+          <option value="space">{{ tr('sidebar.formatting.space', {}, 'Space') }}</option>
         </select>
       </div>
 
       <div class="form-row" v-if="indentStyle === 'space'">
-        <label for="indentSize">Spaces per level</label>
+        <label for="indentSize">{{ tr('sidebar.formatting.spacesPerLevel', {}, 'Spaces per level') }}</label>
         <input
           id="indentSize"
           type="number"
@@ -33,13 +33,13 @@
             :checked="trimTrailingWhitespace"
             @change="onTrimChange"
           />
-          Trim trailing whitespace
+          {{ tr('sidebar.formatting.trim', {}, 'Trim trailing whitespace') }}
         </label>
       </div>
 
       <div class="actions">
         <button class="primary-button" @click="onPrettify">
-          Prettify Document
+          {{ tr('sidebar.formatting.prettify', {}, 'Prettify Document') }}
         </button>
       </div>
     </div>
@@ -47,6 +47,7 @@
 </template>
 
 <script setup lang="ts">
+import { t as tr } from '../../i18n-hook'
 interface Props {
   indentStyle?: 'tab' | 'space'
   indentSize?: number

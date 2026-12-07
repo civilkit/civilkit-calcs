@@ -4,6 +4,7 @@
 // groups, search over title, description and codes, a design code filter, a rendered preview,
 // and Open, which makes a new untitled copy and puts the sample's files into the library.
 
+import { escapeHtml, t, tn } from '../i18n';
 import { replaceCStyleOperators } from './c-style';
 import { isSheetText } from './sheet';
 
@@ -132,7 +133,7 @@ export class SamplesBrowser {
         try {
             m = await loadManifest();
         } catch (e) {
-            this.host.log('error', `The samples could not be loaded: ${e instanceof Error ? e.message : String(e)}`);
+            this.host.log('error', t('samples.error.load', { reason: e instanceof Error ? e.message : String(e) }));
             return;
         }
         this.render(m);
@@ -166,7 +167,7 @@ export class SamplesBrowser {
         const text = opened(new TextDecoder().decode(await bytes(sample.file)).replace(/^﻿/, ''));
         for (const a of sample.assets) await this.host.library.put(a.key, await bytes(a.url));
         this.host.tabs().newUntitled(text, sample.title);
-        this.host.log('info', `Opened the sample "${sample.title}" as a new worksheet${sample.assets.length ? `; its ${sample.assets.length} file(s) are in the library` : ''}.`);
+        this.host.log('info', sample.assets.length ? tn('samples.openedWithFiles', sample.assets.length, { title: sample.title }) : t('samples.opened', { title: sample.title }));
     }
 
     private render(m: Manifest): void {
@@ -174,21 +175,21 @@ export class SamplesBrowser {
         const root = document.createElement('div');
         root.className = 'cprs-samples-backdrop';
         root.innerHTML = `
-<div class="cprs-samples" role="dialog" aria-label="Samples">
-  <div class="cprs-s-head"><b>Samples</b><span class="cprs-s-sub">Sheet samples and templates, and the CalcpadCE examples (MIT). Open makes a copy; the originals are never edited.</span>
-    <button class="cprs-s-close" title="Close (Esc)" aria-label="Close">×</button></div>
+<div class="cprs-samples" role="dialog" aria-label="${escapeHtml(t('samples.title'))}">
+  <div class="cprs-s-head"><b>${escapeHtml(t('samples.title'))}</b><span class="cprs-s-sub">${escapeHtml(t('samples.subtitle'))}</span>
+    <button class="cprs-s-close" title="${escapeHtml(t('samples.closeTip'))}" aria-label="${escapeHtml(t('samples.close'))}">×</button></div>
   <div class="cprs-s-body">
     <div class="cprs-s-groups"></div>
     <div class="cprs-s-listcol">
-      <div class="cprs-s-filters"><input class="cprs-s-search" type="search" placeholder="Search title, description, codes">
-        <select class="cprs-s-code"><option value="">All design codes</option></select></div>
+      <div class="cprs-s-filters"><input class="cprs-s-search" type="search" placeholder="${escapeHtml(t('samples.searchPlaceholder'))}">
+        <select class="cprs-s-code"><option value="">${escapeHtml(t('samples.allCodes'))}</option></select></div>
       <div class="cprs-s-count"></div>
       <div class="cprs-s-list" role="listbox"></div>
     </div>
     <div class="cprs-s-previewcol">
       <div class="cprs-s-meta"></div>
-      <iframe class="cprs-s-preview" sandbox="allow-scripts" title="Sample preview"></iframe>
-      <div class="cprs-s-actions"><button class="cprs-s-open" disabled>Open</button></div>
+      <iframe class="cprs-s-preview" sandbox="allow-scripts" title="${escapeHtml(t('samples.previewTitle'))}"></iframe>
+      <div class="cprs-s-actions"><button class="cprs-s-open" disabled>${escapeHtml(t('samples.open'))}</button></div>
     </div>
   </div>
 </div>`;
@@ -212,7 +213,7 @@ export class SamplesBrowser {
             const b = document.createElement('button');
             b.className = 'cprs-s-group';
             b.dataset.group = g;
-            b.textContent = `${g || 'All'} (${g ? m.samples.filter((s) => s.group === g).length : m.samples.length})`;
+            b.textContent = `${g || t('samples.all')} (${g ? m.samples.filter((s) => s.group === g).length : m.samples.length})`;
             b.addEventListener('click', () => { group = g; refresh(); });
             groups.appendChild(b);
             groupButtons.push(b);
@@ -220,26 +221,26 @@ export class SamplesBrowser {
         const refresh = () => {
             for (const b of groupButtons) b.classList.toggle('active', b.dataset.group === group);
             const shown = filterSamples(m.samples, group, search.value, codeSel.value);
-            count.textContent = `${shown.length} of ${m.samples.length}`;
+            count.textContent = t('samples.count', { shown: shown.length, total: m.samples.length });
             list.replaceChildren(...shown.map((s) => {
                 const item = document.createElement('div');
                 item.className = 'cprs-s-item';
                 item.setAttribute('role', 'option');
                 item.dataset.sampleId = s.id;
-                const t = document.createElement('div');
-                t.className = 'cprs-s-title';
-                t.textContent = s.title;
+                const ttl = document.createElement('div');
+                ttl.className = 'cprs-s-title';
+                ttl.textContent = s.title;
                 const d = document.createElement('div');
                 d.className = 'cprs-s-desc';
                 d.textContent = s.description;
                 const tags = document.createElement('div');
                 tags.className = 'cprs-s-tags';
-                for (const tag of [...s.codes.filter((c) => /-|^[A-Z]+ \d+$/.test(c) && !/^EN \d{4}$/.test(c)), ...(s.ui ? ['input form'] : []), ...(s.scripts ? ['scripts'] : []), ...(s.read ? ['#read'] : []), ...(s.python ? ['python'] : []), ...(s.matlab ? ['matlab'] : [])]) {
+                for (const tag of [...s.codes.filter((c) => /-|^[A-Z]+ \d+$/.test(c) && !/^EN \d{4}$/.test(c)), ...(s.ui ? [t('samples.tag.inputForm')] : []), ...(s.scripts ? [t('samples.tag.scripts')] : []), ...(s.read ? ['#read'] : []), ...(s.python ? ['python'] : []), ...(s.matlab ? ['matlab'] : [])]) {
                     const span = document.createElement('span');
                     span.textContent = tag;
                     tags.appendChild(span);
                 }
-                item.append(t, d, tags);
+                item.append(ttl, d, tags);
                 item.classList.toggle('active', this.selected?.id === s.id);
                 item.addEventListener('click', () => this.select(s));
                 item.addEventListener('dblclick', () => void this.openAndClose(s));
@@ -261,7 +262,7 @@ export class SamplesBrowser {
         try {
             await this.openSample(s);
         } catch (e) {
-            this.host.log('error', `The sample could not be opened: ${e instanceof Error ? e.message : String(e)}`);
+            this.host.log('error', t('samples.error.open', { reason: e instanceof Error ? e.message : String(e) }));
         }
     }
 
@@ -277,13 +278,13 @@ export class SamplesBrowser {
         meta.textContent = `${s.group} / ${s.folder}${s.codes.length ? ' | ' + s.codes.filter((c) => /-/.test(c) || !/^EN/.test(c)).join(', ') : ''}`;
         const frame = root.querySelector('.cprs-s-preview') as HTMLIFrameElement;
         const seq = ++this.previewSeq;
-        frame.srcdoc = '<p style="font:13px sans-serif;color:#666">Rendering...</p>';
+        frame.srcdoc = `<p style="font:13px sans-serif;color:#666">${escapeHtml(t('samples.rendering'))}</p>`;
         try {
             const text = opened(new TextDecoder().decode(await bytes(s.file)).replace(/^﻿/, ''));
             if (s.python) {
                 // Browsing must not run code: show the source; opening the sample asks before it runs.
                 const esc = text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-                if (seq === this.previewSeq && this.root) frame.srcdoc = '<p style="font:13px sans-serif;color:#555">This worksheet runs Python when it is opened and calculated. Its source:</p>'
+                if (seq === this.previewSeq && this.root) frame.srcdoc = `<p style="font:13px sans-serif;color:#555">${escapeHtml(t('samples.pythonPreview'))}</p>`
                     + `<pre style="font:12px/1.4 monospace;white-space:pre-wrap">${esc}</pre>`;
                 return;
             }
@@ -299,7 +300,7 @@ export class SamplesBrowser {
             const html = await res.text();
             if (seq === this.previewSeq && this.root) frame.srcdoc = staticImages(html, s);
         } catch (e) {
-            if (seq === this.previewSeq) frame.srcdoc = `<p style="font:13px sans-serif;color:#900">The preview failed: ${String(e).replace(/</g, '&lt;')}</p>`;
+            if (seq === this.previewSeq) frame.srcdoc = `<p style="font:13px sans-serif;color:#900">${escapeHtml(t('samples.previewFailed', { reason: String(e) }))}</p>`;
         }
     }
 }
@@ -309,7 +310,7 @@ export function installEmptyEditorLink(tabs: () => TabsLike | undefined, openSam
     injectStyle();
     const link = document.createElement('button');
     link.className = 'cprs-samples-link';
-    link.textContent = 'Start from a sample...';
+    link.textContent = t('samples.startFrom');
     link.addEventListener('click', openSamples);
     link.hidden = true;
     document.body.appendChild(link);

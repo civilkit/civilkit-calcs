@@ -1,4 +1,5 @@
 import * as monaco from 'monaco-editor';
+import { t } from '../i18n';
 import { compileSheetNow, formatSheet, isSheetText, loadSheet } from '../wasm/sheet';
 import type { SheetCompiled } from '../wasm/sheet';
 import { occAt, scanSheet } from './nav/doc-index';
@@ -112,8 +113,8 @@ export function registerSheetLanguage(): void {
             const hit = definitionAt(model, position, compileSheetNow(model.getValue()));
             if (!hit) return null;
             const text = model.getLineContent(hit.def.line + 1).trim();
-            const lines = ['```\n' + text + '\n```', `Defined on line ${hit.def.line + 1}.`];
-            if (hit.def.calcpad !== hit.def.name) lines.push(`Calcpad name: \`${hit.def.calcpad}\``);
+            const lines = ['```\n' + text + '\n```', t('sheetLanguage.definedOn', { line: hit.def.line + 1 })];
+            if (hit.def.calcpad !== hit.def.name) lines.push(t('sheetLanguage.calcpadName', { name: hit.def.calcpad }));
             return { range: new monaco.Range(position.lineNumber, hit.word.startColumn, position.lineNumber, hit.word.endColumn), contents: lines.map(value => ({ value })) };
         },
     });

@@ -2,11 +2,27 @@
 // the buttons (shared by the source editor, prose-toolbar-monaco.ts, and the in-place Markdown editor);
 // the owner positions it and does the edit. Every button's title says the Markdown it types, and a
 // mousedown never takes focus from the editor.
-import { PROSE_TIPS } from './prose-format';
+import { t } from '../i18n';
 import type { ProseAction, ProseState } from './prose-format';
 
 const STYLES: ProseAction[] = ['normal', 'h1', 'h2', 'h3'];
-const STYLE_NAMES: Record<string, string> = { normal: 'Normal', h1: 'Heading 1', h2: 'Heading 2', h3: 'Heading 3' };
+const STYLE_NAMES: Record<string, () => string> = {
+    normal: () => t('prose.style.normal'), h1: () => t('prose.style.h1'), h2: () => t('prose.style.h2'), h3: () => t('prose.style.h3'),
+};
+function tip(a: ProseAction): string {
+    switch (a) {
+        case 'normal': return t('prose.tip.normal');
+        case 'h1': return t('prose.tip.h1');
+        case 'h2': return t('prose.tip.h2');
+        case 'h3': return t('prose.tip.h3');
+        case 'bold': return t('prose.tip.bold');
+        case 'italic': return t('prose.tip.italic');
+        case 'code': return t('prose.tip.code');
+        case 'link': return t('prose.tip.link');
+        case 'bullet': return t('prose.tip.bullet');
+        default: return t('prose.tip.number');
+    }
+}
 const BUTTONS: { act: ProseAction; label: string; cls?: string }[] = [
     { act: 'bold', label: 'B', cls: 'pt-b' },
     { act: 'italic', label: 'I', cls: 'pt-i' },
@@ -30,7 +46,7 @@ export class ProseToolbar {
         const el = this.el;
         el.className = 'prose-toolbar';
         el.setAttribute('role', 'toolbar');
-        el.setAttribute('aria-label', 'Text formatting');
+        el.setAttribute('aria-label', t('prose.toolbar'));
         el.hidden = true;
         // Never take focus or the selection from the editor.
         el.addEventListener('mousedown', e => e.preventDefault());
@@ -38,7 +54,7 @@ export class ProseToolbar {
 
         this.styleBtn.type = 'button';
         this.styleBtn.className = 'pt-style';
-        this.styleBtn.title = 'Style: # Heading 1, ## Heading 2, ### Heading 3, or plain text';
+        this.styleBtn.title = t('prose.styleTip');
         this.styleBtn.setAttribute('aria-haspopup', 'menu');
         this.styleBtn.addEventListener('click', () => { this.menu.hidden = !this.menu.hidden; });
         el.appendChild(this.styleBtn);
@@ -50,8 +66,8 @@ export class ProseToolbar {
             const b = document.createElement('button');
             b.type = 'button';
             b.dataset.act = a;
-            b.title = PROSE_TIPS[a];
-            b.textContent = STYLE_NAMES[a];
+            b.title = tip(a);
+            b.textContent = STYLE_NAMES[a]();
             b.setAttribute('role', 'menuitem');
             b.addEventListener('click', () => { this.menu.hidden = true; this.onAction(a); });
             this.menu.appendChild(b);
@@ -62,10 +78,10 @@ export class ProseToolbar {
             const b = document.createElement('button');
             b.type = 'button';
             b.dataset.act = act;
-            b.title = PROSE_TIPS[act];
-            b.setAttribute('aria-label', PROSE_TIPS[act]);
+            b.title = tip(act);
+            b.setAttribute('aria-label', tip(act));
             if (cls) b.className = cls;
-            b.textContent = label;
+            b.textContent = act === 'link' ? t('prose.link') : label;
             b.addEventListener('click', () => this.onAction(act));
             el.appendChild(b);
             this.btns.set(act, b);
@@ -76,7 +92,7 @@ export class ProseToolbar {
     /** Pressed state of the buttons and the name on the Style button. */
     setState(s: ProseState | null): void {
         const h = s?.heading ?? 0;
-        this.styleBtn.textContent = (h > 0 && h < 4 ? STYLE_NAMES['h' + h] : h > 3 ? `Heading ${h}` : 'Normal') + ' ▾';
+        this.styleBtn.textContent = (h > 0 && h < 4 ? STYLE_NAMES['h' + h]() : h > 3 ? t('prose.style.hn', { level: h }) : t('prose.style.normal')) + ' ▾';
         for (const [k, b] of this.btns) {
             const on = !!s && (s as unknown as Record<string, boolean>)[k];
             b.classList.toggle('on', on);

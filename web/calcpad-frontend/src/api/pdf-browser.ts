@@ -9,6 +9,8 @@
  * hosts turn into a retry prompt.
  */
 
+import { t as tr } from '../i18n-hook';
+
 export const BROWSER_NOT_FOUND = 'BROWSER_NOT_FOUND';
 export const BROWSER_LAUNCH_FAILED = 'BROWSER_LAUNCH_FAILED';
 
@@ -68,13 +70,13 @@ export async function pdfResponseError(response: Response): Promise<Error> {
 
     if (body?.code === BROWSER_NOT_FOUND) {
         return new BrowserNotFoundError(
-            body.message || 'No Chromium-family browser is available for PDF export.',
+            body.message || tr('pdfBrowser.notFound', undefined, 'No Chromium-family browser is available for PDF export.'),
             body.downloadSizeMb ?? 0,
         );
     }
     if (body?.code === BROWSER_LAUNCH_FAILED) {
         return new BrowserLaunchFailedError(
-            body.message || 'The browser used for PDF export failed to start.',
+            body.message || tr('pdfBrowser.launchFailed', undefined, 'The browser used for PDF export failed to start.'),
             body.path ?? null,
         );
     }

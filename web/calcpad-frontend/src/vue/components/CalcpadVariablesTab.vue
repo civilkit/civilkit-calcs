@@ -4,20 +4,20 @@
       <input
         v-model="searchTerm"
         type="text"
-        placeholder="Search variables, macros, functions, custom units..."
+        :placeholder="tr('sidebar.variables.search', {}, 'Search variables, macros, functions, custom units...')"
         class="search-input"
-        aria-label="Search variables, macros, functions and custom units"
+        :aria-label="tr('sidebar.variables.searchLabel', {}, 'Search variables, macros, functions and custom units')"
       />
     </div>
     <div class="variables-container p-3">
       <div v-if="loading" class="loading">
-        Loading variables...
+        {{ tr('sidebar.variables.loading', {}, 'Loading variables...') }}
       </div>
       <div v-else-if="!hasVariables" class="no-variables">
-        No variables found. Open a worksheet to see variables, macros, and functions.
+        {{ tr('sidebar.variables.empty', {}, 'No variables found. Open a worksheet to see variables, macros, and functions.') }}
       </div>
       <div v-else-if="searchTerm && !hasFilteredResults" class="no-variables">
-        No results found for "{{ searchTerm }}"
+        {{ tr('sidebar.variables.noResults', { term: searchTerm }, 'No results found for "{term}"') }}
       </div>
       <div v-else class="variables-sections">
         <!-- Macros Section -->
@@ -27,7 +27,7 @@
             :class="{ collapsed: collapsedSections.macros }"
             @click="toggleSection('macros')"
           >
-            <span>Macros ({{ filteredMacros.length }})</span>
+            <span>{{ tr('sidebar.variables.macros', { count: filteredMacros.length }, 'Macros ({count})') }}</span>
             <span class="expand-icon">▼</span>
           </div>
           <div
@@ -43,7 +43,7 @@
               @contextmenu.prevent.stop="openContextMenu($event, macro, 'macro')"
             >
               <div class="variable-name">{{ macro.name }}</div>
-              <div class="variable-type">Macro</div>
+              <div class="variable-type">{{ tr('sidebar.kind.macro', {}, 'Macro') }}</div>
               <div v-if="macro.definition" class="variable-content">{{ macro.definition }}</div>
               <div class="variable-source source-local">{{ getSourceLabel(macro.source) }}</div>
             </div>
@@ -57,7 +57,7 @@
             :class="{ collapsed: collapsedSections.variables }"
             @click="toggleSection('variables')"
           >
-            <span>Variables ({{ filteredVariables.length }})</span>
+            <span>{{ tr('sidebar.variables.variables', { count: filteredVariables.length }, 'Variables ({count})') }}</span>
             <span class="expand-icon">▼</span>
           </div>
           <div
@@ -73,7 +73,7 @@
               @contextmenu.prevent.stop="openContextMenu($event, variable, 'variable')"
             >
               <div class="variable-name">{{ variable.name }}</div>
-              <div class="variable-type">Variable</div>
+              <div class="variable-type">{{ tr('sidebar.kind.variable', {}, 'Variable') }}</div>
               <div v-if="variable.definition" class="variable-content">{{ variable.definition }}</div>
               <div class="variable-source source-local">{{ getSourceLabel(variable.source) }}</div>
             </div>
@@ -87,7 +87,7 @@
             :class="{ collapsed: collapsedSections.functions }"
             @click="toggleSection('functions')"
           >
-            <span>Functions ({{ filteredFunctions.length }})</span>
+            <span>{{ tr('sidebar.variables.functions', { count: filteredFunctions.length }, 'Functions ({count})') }}</span>
             <span class="expand-icon">▼</span>
           </div>
           <div
@@ -103,8 +103,8 @@
               @contextmenu.prevent.stop="openContextMenu($event, func, 'function')"
             >
               <div class="variable-name">{{ func.name }}</div>
-              <div class="variable-type">Function</div>
-              <div v-if="func.params" class="variable-content">Parameters: {{ func.params }}</div>
+              <div class="variable-type">{{ tr('sidebar.kind.function', {}, 'Function') }}</div>
+              <div v-if="func.params" class="variable-content">{{ tr('sidebar.variables.parametersValue', { params: func.params }, 'Parameters: {params}') }}</div>
               <div v-if="func.definition" class="variable-content">{{ func.definition }}</div>
               <div class="variable-source source-local">{{ getSourceLabel(func.source) }}</div>
             </div>
@@ -118,7 +118,7 @@
             :class="{ collapsed: collapsedSections.customUnits }"
             @click="toggleSection('customUnits')"
           >
-            <span>Custom Units ({{ filteredCustomUnits.length }})</span>
+            <span>{{ tr('sidebar.variables.customUnits', { count: filteredCustomUnits.length }, 'Custom Units ({count})') }}</span>
             <span class="expand-icon">▼</span>
           </div>
           <div
@@ -134,7 +134,7 @@
               @contextmenu.prevent.stop="openContextMenu($event, unit, 'unit')"
             >
               <div class="variable-name">.{{ unit.name }}</div>
-              <div class="variable-type">Custom Unit</div>
+              <div class="variable-type">{{ tr('sidebar.variables.customUnit', {}, 'Custom Unit') }}</div>
               <div v-if="unit.definition" class="variable-content">{{ unit.definition }}</div>
               <div class="variable-source source-local">{{ getSourceLabel(unit.source) }}</div>
             </div>
@@ -153,18 +153,18 @@
         v-if="contextMenu.kind !== 'unit'"
         class="calcpad-context-item"
         @click="onSymbolAction('rename')"
-      >Rename Everywhere...</button>
+      >{{ tr('sidebar.variables.rename', {}, 'Rename Everywhere...') }}</button>
       <button
         v-if="contextMenu.source !== 'include'"
         class="calcpad-context-item"
         @click="onSymbolAction('goto')"
-      >Go to Definition</button>
-      <button class="calcpad-context-item" @click="onCopyName">Copy Name</button>
+      >{{ tr('sidebar.variables.goToDefinition', {}, 'Go to Definition') }}</button>
+      <button class="calcpad-context-item" @click="onCopyName">{{ tr('sidebar.variables.copyName', {}, 'Copy Name') }}</button>
       <button
         v-if="contextMenu.definition"
         class="calcpad-context-item"
         @click="onCopyDefinition"
-      >Copy Definition</button>
+      >{{ tr('sidebar.variables.copyDefinition', {}, 'Copy Definition') }}</button>
     </div>
   </div>
 </template>
@@ -172,6 +172,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { writeClipboard } from '../services/clipboard'
+import { t as tr } from '../../i18n-hook'
 import type { VariablesData, VariableItem } from '../types'
 
 // Props
@@ -351,13 +352,13 @@ const insertCustomUnit = (unit: VariableItem) => {
 }
 
 const getSourceLabel = (source: string | undefined): string => {
-  if (!source) return 'Current file'
+  if (!source) return tr('sidebar.variables.currentFile', {}, 'Current file')
 
   switch (source) {
     case 'local':
-      return 'Current file'
+      return tr('sidebar.variables.currentFile', {}, 'Current file')
     case 'include':
-      return 'Included file'
+      return tr('sidebar.variables.includedFile', {}, 'Included file')
     default:
       return source
   }
@@ -376,7 +377,7 @@ const getMacroTooltip = (macro: VariableItem): string => {
 
   if (macro.params && (macro.paramTypes?.length || macro.paramDescriptions?.length || macro.defaults?.length)) {
     lines.push('')
-    lines.push('Parameters:')
+    lines.push(tr('sidebar.variables.parameters', {}, 'Parameters:'))
     const paramNames = macro.params.split('; ')
     for (let i = 0; i < paramNames.length; i++) {
       const name = paramNames[i]
@@ -387,9 +388,9 @@ const getMacroTooltip = (macro: VariableItem): string => {
       if (type) paramLine += ` (${type})`
       if (desc) paramLine += ` - ${desc}`
       if (def !== undefined && def !== null) {
-        paramLine += ` [default: ${def}]`
+        paramLine += ' ' + tr('sidebar.variables.paramDefault', { value: String(def) }, '[default: {value}]')
       } else if (macro.defaults?.length) {
-        paramLine += ` [required]`
+        paramLine += ' ' + tr('sidebar.variables.paramRequired', {}, '[required]')
       }
       lines.push(paramLine)
     }
@@ -397,11 +398,11 @@ const getMacroTooltip = (macro: VariableItem): string => {
 
   if (macro.sourceFile) {
     lines.push('')
-    lines.push(`Source: ${macro.sourceFile}`)
+    lines.push(tr('sidebar.variables.source', { file: macro.sourceFile }, 'Source: {file}'))
   }
 
   lines.push('')
-  lines.push('Click to insert')
+  lines.push(tr('sidebar.variables.clickToInsert', {}, 'Click to insert'))
 
   return lines.join('\n')
 }
@@ -419,12 +420,12 @@ const getFunctionTooltip = (func: VariableItem): string => {
 
   if (func.returnType) {
     lines.push('')
-    lines.push(`Returns: ${func.returnType}`)
+    lines.push(tr('sidebar.variables.returns', { type: func.returnType }, 'Returns: {type}'))
   }
 
   if (func.params && (func.paramTypes?.length || func.paramDescriptions?.length || func.defaults?.length)) {
     lines.push('')
-    lines.push('Parameters:')
+    lines.push(tr('sidebar.variables.parameters', {}, 'Parameters:'))
     const paramNames = func.params.split('; ')
     for (let i = 0; i < paramNames.length; i++) {
       const name = paramNames[i]
@@ -435,9 +436,9 @@ const getFunctionTooltip = (func: VariableItem): string => {
       if (type) paramLine += ` (${type})`
       if (desc) paramLine += ` - ${desc}`
       if (def !== undefined && def !== null) {
-        paramLine += ` [default: ${def}]`
+        paramLine += ' ' + tr('sidebar.variables.paramDefault', { value: String(def) }, '[default: {value}]')
       } else if (func.defaults?.length) {
-        paramLine += ` [required]`
+        paramLine += ' ' + tr('sidebar.variables.paramRequired', {}, '[required]')
       }
       lines.push(paramLine)
     }
@@ -445,16 +446,16 @@ const getFunctionTooltip = (func: VariableItem): string => {
 
   if (func.expression) {
     lines.push('')
-    lines.push(`Expression: ${func.expression}`)
+    lines.push(tr('sidebar.variables.expression', { expr: func.expression }, 'Expression: {expr}'))
   }
 
   if (func.sourceFile) {
     lines.push('')
-    lines.push(`Source: ${func.sourceFile}`)
+    lines.push(tr('sidebar.variables.source', { file: func.sourceFile }, 'Source: {file}'))
   }
 
   lines.push('')
-  lines.push('Click to insert')
+  lines.push(tr('sidebar.variables.clickToInsert', {}, 'Click to insert'))
 
   return lines.join('\n')
 }
@@ -467,7 +468,7 @@ const getVariableTooltip = (variable: VariableItem): string => {
 
   if (variable.type) {
     lines.push('')
-    lines.push(`Type: ${variable.type}`)
+    lines.push(tr('sidebar.variables.type', { type: variable.type }, 'Type: {type}'))
   }
 
   if (variable.description) {
@@ -477,11 +478,11 @@ const getVariableTooltip = (variable: VariableItem): string => {
 
   if (variable.sourceFile) {
     lines.push('')
-    lines.push(`Source: ${variable.sourceFile}`)
+    lines.push(tr('sidebar.variables.source', { file: variable.sourceFile }, 'Source: {file}'))
   }
 
   lines.push('')
-  lines.push('Click to insert')
+  lines.push(tr('sidebar.variables.clickToInsert', {}, 'Click to insert'))
 
   return lines.join('\n')
 }
@@ -499,11 +500,11 @@ const getCustomUnitTooltip = (unit: VariableItem): string => {
 
   if (unit.sourceFile) {
     lines.push('')
-    lines.push(`Source: ${unit.sourceFile}`)
+    lines.push(tr('sidebar.variables.source', { file: unit.sourceFile }, 'Source: {file}'))
   }
 
   lines.push('')
-  lines.push('Click to insert')
+  lines.push(tr('sidebar.variables.clickToInsert', {}, 'Click to insert'))
 
   return lines.join('\n')
 }

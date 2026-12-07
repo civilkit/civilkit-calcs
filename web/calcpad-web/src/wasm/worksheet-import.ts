@@ -3,6 +3,7 @@
 // library under /imported/<name>/, opens the converted sheet as a new unsaved tab, and tells the user
 // what converted and what did not. Everything runs locally; nothing is uploaded.
 
+import { t, tn } from '../i18n';
 import type { FileLibrary } from './library';
 import type { TabsLike } from './web-files';
 import type { ImportResult } from './import-worker';
@@ -34,39 +35,39 @@ export interface ImportOptionsJson {
 }
 
 /** Human wording for the gap codes (the report's own reasons are written for developers). */
-const WORDING: Record<string, string> = {
-    'addin-function': 'calls to a function from an add-in we cannot run',
-    'reference-function': 'functions that live in other worksheets (not imported)',
-    'builtin-missing': 'built-in functions the engine does not have yet',
-    'ole-object': 'embedded objects',
-    'string-value': 'text (string) values',
-    'bare-expression': 'expressions that are shown but not calculated',
-    'constraint-equation': 'equations written as constraints (shown, not solved)',
-    'undefined-variable': 'names used before they are defined',
-    'range-variable': 'range variables (i = 1..10) and what iterates over them',
-    'program-block': 'multi-line programs',
-    'solve-block': 'solve blocks',
-    'symbolic-evaluation': 'symbolic evaluation',
-    'calculus-operator': 'derivatives and integrals',
-    'summation-operator': 'sums, products and limits',
-    'vectorize-operator': 'the vectorize operator',
-    'matrix-operator': 'matrix column, row and vector-sum operators',
-    plot: 'plots',
-    image: 'pictures without usable image data',
-    component: 'data tables and scripted components',
-    'worksheet-reference': 'references to other worksheets',
-    'unmapped-unit': 'units without an equivalent',
-    'unknown-element': 'constructs the importer does not know',
-    'depends-on-gap': 'regions that use something that did not convert',
-    'element-assignment': 'assignments to matrix elements',
-    'disabled-region': 'regions that are switched off in the original',
-    'header-footer': 'page headers and footers',
-    'rich-text-element': 'tables, pictures and floating blocks inside text',
-    'text-unreadable': 'text that could not be read from the file',
+const WORDING: Record<string, () => string> = {
+    'addin-function': () => t('import.gap.addin-function'),
+    'reference-function': () => t('import.gap.reference-function'),
+    'builtin-missing': () => t('import.gap.builtin-missing'),
+    'ole-object': () => t('import.gap.ole-object'),
+    'string-value': () => t('import.gap.string-value'),
+    'bare-expression': () => t('import.gap.bare-expression'),
+    'constraint-equation': () => t('import.gap.constraint-equation'),
+    'undefined-variable': () => t('import.gap.undefined-variable'),
+    'range-variable': () => t('import.gap.range-variable'),
+    'program-block': () => t('import.gap.program-block'),
+    'solve-block': () => t('import.gap.solve-block'),
+    'symbolic-evaluation': () => t('import.gap.symbolic-evaluation'),
+    'calculus-operator': () => t('import.gap.calculus-operator'),
+    'summation-operator': () => t('import.gap.summation-operator'),
+    'vectorize-operator': () => t('import.gap.vectorize-operator'),
+    'matrix-operator': () => t('import.gap.matrix-operator'),
+    plot: () => t('import.gap.plot'),
+    image: () => t('import.gap.image'),
+    component: () => t('import.gap.component'),
+    'worksheet-reference': () => t('import.gap.worksheet-reference'),
+    'unmapped-unit': () => t('import.gap.unmapped-unit'),
+    'unknown-element': () => t('import.gap.unknown-element'),
+    'depends-on-gap': () => t('import.gap.depends-on-gap'),
+    'element-assignment': () => t('import.gap.element-assignment'),
+    'disabled-region': () => t('import.gap.disabled-region'),
+    'header-footer': () => t('import.gap.header-footer'),
+    'rich-text-element': () => t('import.gap.rich-text-element'),
+    'text-unreadable': () => t('import.gap.text-unreadable'),
 };
 
 export function wording(code: string, reason: string): string {
-    return WORDING[code] ?? reason;
+    return WORDING[code]?.() ?? reason;
 }
 
 /** A name safe to use as a library folder: letters, digits, `_`, `-`; anything else becomes `_`. */
@@ -96,7 +97,7 @@ export class WorksheetImporter {
             else p.resolve(e.data.result!);
         };
         w.onerror = (e: ErrorEvent) => {
-            const err = Object.assign(new Error(`the importer could not load: ${e.message || 'unknown error'}`), { trap: true });
+            const err = Object.assign(new Error(t('import.error.load', { reason: e.message || t('import.error.unknown') })), { trap: true });
             for (const p of this.pending.values()) p.reject(err);
             this.pending.clear();
             this.reset();
@@ -210,11 +211,11 @@ export class WorksheetImport {
     async importFile(file: File): Promise<void> {
         const name = file.name;
         if (!/\.(xmcd|mcdx)$/i.test(name)) {
-            this.message('Import worksheet', `${name} is not a worksheet this importer reads. Choose a .xmcd or .mcdx file.`);
+            this.message(t('import.title'), t('import.error.notWorksheet', { name }));
             return;
         }
         if (this.busy) {
-            this.message('Import worksheet', 'An import is already running.');
+            this.message(t('import.title'), t('import.error.busy'));
             return;
         }
         this.busy = true;
@@ -224,7 +225,7 @@ export class WorksheetImport {
             const rep = await this.convert(session, true);
             if (rep) this.showResult(session, rep);
         } catch (e) {
-            this.message('Import failed', `${name}: ${e instanceof Error ? e.message : String(e)}`);
+            this.message(t('import.failed'), `${name}: ${e instanceof Error ? e.message : String(e)}`);
         } finally {
             this.busy = false;
         }
@@ -242,15 +243,15 @@ export class WorksheetImport {
         try {
             const next = await this.importer.transform(op, model.getValue());
             if (next === model.getValue()) {
-                this.message(op === 'tidy' ? 'Tidy text' : 'Text to Markdown', 'Nothing to change in this worksheet.');
+                this.message(op === 'tidy' ? t('import.tidyTitle') : t('import.markdownTitle'), t('import.nothingToChange'));
                 return;
             }
             ed.pushUndoStop();
             ed.executeEdits(op, [{ range: model.getFullModelRange(), text: next }]);
             ed.pushUndoStop();
-            this.host.log('info', op === 'tidy' ? 'Tidied the worksheet text.' : 'Wrote the worksheet text as Markdown.');
+            this.host.log('info', op === 'tidy' ? t('import.log.tidied') : t('import.log.markdown'));
         } catch (e) {
-            this.message('Import failed', e instanceof Error ? e.message : String(e));
+            this.message(t('import.failed'), e instanceof Error ? e.message : String(e));
         }
     }
 
@@ -265,7 +266,7 @@ export class WorksheetImport {
             assetPrefix: s.prefix,
         });
         if (report.fatal) {
-            this.message('Import failed', `${s.name}: ${report.fatalMessage ?? 'the file could not be read.'}`);
+            this.message(t('import.failed'), `${s.name}: ${report.fatalMessage ?? t('import.error.unreadable')}`);
             return null;
         }
         const next = new Set(result.assets.map(a => `/${a.path}`));
@@ -279,8 +280,8 @@ export class WorksheetImport {
             tabs.activate(s.tabId);
             tabs.activeModel?.setValue?.(result.calcpad);
         }
-        if (retried) this.host.log('warn', 'The importer restarted once and showed vector pictures as raster pictures.');
-        this.host.log('info', `Imported ${s.name}: ${report.regionsConverted} of ${report.regionsTotal} regions converted.`);
+        if (retried) this.host.log('warn', t('import.log.retried'));
+        this.host.log('info', t('import.log.imported', { name: s.name, converted: report.regionsConverted, total: report.regionsTotal }));
         return report;
     }
 
@@ -324,39 +325,39 @@ export class WorksheetImport {
         p.setAttribute('data-cprs-import-message', '');
         p.style.margin = '6px 0';
         box.append(p);
-        const b = this.button('Close', close);
+        const b = this.button(t('import.close'), close);
         box.append(b);
         b.focus();
     }
 
     private showResult(s: Session, rep: ImportReportJson): void {
-        const { box, close } = this.shell('Import worksheet');
+        const { box, close } = this.shell(t('import.title'));
         const sum = summarise(rep);
         const line = document.createElement('p');
         line.setAttribute('data-cprs-import-summary', '');
         line.style.margin = '6px 0';
-        line.textContent = `Imported ${s.name}: ${sum.live} of ${sum.total} regions converted live, ${sum.pictures} shown as static pictures, ${sum.attention} need attention.`;
+        line.textContent = t('import.summary', { name: s.name, live: sum.live, total: sum.total, pictures: sum.pictures, attention: sum.attention });
         box.append(line);
 
         if ((rep.frozenValues ?? 0) > 0) {
             const fz = document.createElement('p');
             fz.setAttribute('data-cprs-import-frozen', '');
             fz.style.margin = '6px 0';
-            fz.textContent = `${rep.frozenValues} ${rep.frozenValues === 1 ? 'value' : 'values'} frozen from input components: taken from what the file saved, so they do not follow a change of the input.`;
+            fz.textContent = tn('import.frozen', rep.frozenValues!);
             box.append(fz);
         }
         if ((rep.libraryValues ?? 0) > 0) {
             const lib = document.createElement('p');
             lib.setAttribute('data-cprs-import-library', '');
             lib.style.margin = '6px 0';
-            lib.textContent = `${rep.libraryValues} ${rep.libraryValues === 1 ? 'region calls' : 'regions call'} an external library that is not available here. The values the file saved are shown, marked frozen, and everything downstream uses them. Nothing from the library is recalculated.`;
+            lib.textContent = tn('import.library', rep.libraryValues!);
             box.append(lib);
         }
 
         const gaps = rep.ranked.filter(r => r.code !== 'depends-on-gap' && r.blocked > 0).slice(0, 5);
         if (gaps.length) {
             const head = document.createElement('p');
-            head.textContent = 'What did not convert, by regions affected:';
+            head.textContent = t('import.gaps');
             head.style.cssText = 'margin:10px 0 2px';
             box.append(head);
             const ul = document.createElement('ul');
@@ -387,26 +388,26 @@ export class WorksheetImport {
                     const next = await this.convert(s, false);
                     if (next) { close(); this.showResult(s, next); }
                 } catch (e) {
-                    this.message('Import failed', e instanceof Error ? e.message : String(e));
+                    this.message(t('import.failed'), e instanceof Error ? e.message : String(e));
                 }
             };
             l.append(c, label);
             toggles.append(l);
         };
-        toggle('Pictures of unconverted regions', s.pictures, 'data-cprs-import-pictures', v => { s.pictures = v; });
-        toggle('Show saved results as static values', s.savedResults, 'data-cprs-import-saved', v => { s.savedResults = v; });
+        toggle(t('import.toggle.pictures'), s.pictures, 'data-cprs-import-pictures', v => { s.pictures = v; });
+        toggle(t('import.toggle.saved'), s.savedResults, 'data-cprs-import-saved', v => { s.savedResults = v; });
         // Tidy and Markdown are about reading the source, so they also write equations as plain Calcpad
         // (typeset MathML is dozens of tags per equation); the equations toggle can put MathML back.
-        toggle('Tidy text (plain paragraphs, no imported fonts or colours)', s.tidy || s.markdown, 'data-cprs-import-tidy', v => { s.tidy = v; s.mathml = !v; if (!v) s.markdown = false; });
-        toggle('Text as Markdown (#md blocks; includes tidy)', s.markdown, 'data-cprs-import-markdown', v => { s.markdown = v; s.tidy = v || s.tidy; if (v) s.mathml = false; });
-        toggle('Equations as plain Calcpad (off: typeset MathML)', !s.mathml, 'data-cprs-import-plain-eq', v => { s.mathml = !v; });
+        toggle(t('import.toggle.tidy'), s.tidy || s.markdown, 'data-cprs-import-tidy', v => { s.tidy = v; s.mathml = !v; if (!v) s.markdown = false; });
+        toggle(t('import.toggle.markdown'), s.markdown, 'data-cprs-import-markdown', v => { s.markdown = v; s.tidy = v || s.tidy; if (v) s.mathml = false; });
+        toggle(t('import.toggle.plainEq'), !s.mathml, 'data-cprs-import-plain-eq', v => { s.mathml = !v; });
         box.append(toggles);
 
         const note = document.createElement('p');
         note.style.cssText = 'margin:10px 0 0;opacity:.75;font-size:12px';
-        note.textContent = 'The file was read in this page and was not uploaded. Pictures are stored in the library under ' + `/${s.prefix}/.`;
+        note.textContent = t('import.note', { folder: `/${s.prefix}/` });
         box.append(note);
-        const b = this.button('Close', close);
+        const b = this.button(t('import.close'), close);
         box.append(b);
         b.focus();
     }

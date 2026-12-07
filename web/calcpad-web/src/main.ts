@@ -72,7 +72,7 @@ import type { UiControl, DefaultRow, CalcpadLogLevel, DisplayLogLevel } from 'ca
 import { mountSuiteBar } from './suitebar';
 import { hostMode } from './host/flag';
 import { installHost } from './host/host';
-import { initLanguage, onLanguageChanged, td } from './i18n';
+import { initLanguage, onLanguageChanged, t, td, tn } from './i18n';
 import { InputDock, dockHideStyle, dockInputsFromHtml, type DockInput } from './input-dock';
 import { parseInputs } from './embed/inputs';
 import { registerUiCompletions } from './editor/ui-completions';
@@ -212,16 +212,12 @@ async function rgbaToPng(rgba: Uint8Array, width: number, height: number): Promi
  */
 async function showServerBlockedDialog(details: string): Promise<void> {
     const { message: dialogMessage } = await import('@tauri-apps/plugin-dialog');
-    const body =
-        "CalcpadCE's calculation server could not start.\n\n"
-        + 'The editor still works, but preview, linting, and PDF/Word export '
-        + 'need the server. Choose Server → Restart Server to try again.\n\n'
-        + `Details: ${details}`;
+    const body = t('app.server.blocked.text', { details });
     try {
         await dialogMessage(body, {
-            title: 'CalcpadCE server unavailable',
+            title: t('app.server.blocked.title'),
             kind: 'warning',
-            okLabel: 'OK',
+            okLabel: t('app.server.ok'),
         });
     } catch {
         // dialog can throw if the runtime is tearing down - the buffered log
@@ -231,19 +227,16 @@ async function showServerBlockedDialog(details: string): Promise<void> {
 
 async function showConfigInvalidDialog(details: string): Promise<'retry' | 'ignore' | null> {
     const { message: dialogMessage } = await import('@tauri-apps/plugin-dialog');
-    const body =
-        "CalcpadCE's calculation server could not read its settings file.\n\n"
-        + `${details}\n\n`
-        + 'Fix the file, then choose Retry to load it again. Choose Ignore to start '
-        + 'the server with default settings.';
+    const body = t('app.server.config.text', { details });
+    const retryLabel = t('app.server.config.retry');
     try {
         const choice = await dialogMessage(body, {
-            title: 'Invalid appsettings.json',
+            title: t('app.server.config.title'),
             kind: 'error',
-            buttons: { ok: 'Retry', cancel: 'Ignore' },
+            buttons: { ok: retryLabel, cancel: t('app.server.config.ignore') },
         });
         // Some platforms report the custom label, others the default button name.
-        return choice === 'Retry' || choice === 'Ok' ? 'retry' : 'ignore';
+        return choice === retryLabel || choice === 'Ok' ? 'retry' : 'ignore';
     } catch {
         // The Output panel carries the same message.
         return null;
@@ -540,7 +533,7 @@ async function bootstrap(): Promise<void> {
             // under-illustrated one. The compiled export fails instead.
             onExceeded: 'skip',
             onSkip: (skipped) => appInstance.appendOutput('warn',
-                `Image budget of ${formatSize(MAX_INLINE_IMAGE_TOTAL_BYTES)} reached - ${skipped} image(s) left unembedded in the preview.`,
+                t('app.output.imageBudget', { size: formatSize(MAX_INLINE_IMAGE_TOTAL_BYTES), count: skipped }),
                 'preview', group.id),
         };
     }
@@ -561,7 +554,7 @@ async function bootstrap(): Promise<void> {
         if (html.length <= limit) return false;
 
         appInstance.appendOutput('warn',
-            `Preview blocked: this document rendered to ${formatSize(html.length)}, over the ${formatSize(limit)} limit.`,
+            t('app.output.previewBlocked', { size: formatSize(html.length), limit: formatSize(limit) }),
             'preview', group.id);
         const notice = previewLimitNoticeHtml({
             chars: html.length,
@@ -1150,7 +1143,7 @@ async function bootstrap(): Promise<void> {
         // Focus-the-preview-to-line context action (targets this group).
         ed.addAction({
             id: 'calcpad.focusPreviewToLine',
-            label: 'Show Line in Results',
+            label: t('app.action.showLine'),
             keybindings: isTauri || isDesktop ? [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Backquote] : [],
             contextMenuGroupId: 'navigation',
             contextMenuOrder: 1.5,
@@ -1162,7 +1155,7 @@ async function bootstrap(): Promise<void> {
         // from anywhere in the app.
         ed.addAction({
             id: 'calcpad.runPreview',
-            label: 'Calculate',
+            label: t('app.action.calculate'),
             keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyMod.Alt | monaco.KeyCode.KeyX],
             contextMenuGroupId: 'navigation',
             contextMenuOrder: 1.4,
@@ -1174,7 +1167,7 @@ async function bootstrap(): Promise<void> {
         // Code `editMetadataProperties` command.
         ed.addAction({
             id: 'calcpad.editMetadata',
-            label: 'Edit Metadata Properties',
+            label: t('app.action.editMetadata'),
             // Metadata comments are Calcpad syntax; a sheet has no place for them.
             precondition: "editorLangId != 'calcpad-sheet'",
             contextMenuGroupId: 'navigation',
@@ -1351,7 +1344,7 @@ async function bootstrap(): Promise<void> {
         // The input form owns the window and shows one document; a second group
         // would have nowhere to render and would share this one's entered values.
         if (appInstance.getResultMode() === 'ui' && appInstance.isPreviewVisible()) {
-            appInstance.appendOutput('info', 'Exit input mode to split the editor.');
+            appInstance.appendOutput('info', t('app.output.exitInputMode'));
             return;
         }
         const source = activeGroup;
@@ -1556,7 +1549,7 @@ async function bootstrap(): Promise<void> {
             }
         }
         if (e.data?.type === 'exportError') {
-            appInstance.appendOutput('error', String(e.data.message ?? 'Export failed'));
+            appInstance.appendOutput('error', String(e.data.message ?? t('app.output.exportFailed')));
         }
     });
 
@@ -1575,7 +1568,7 @@ async function bootstrap(): Promise<void> {
     activeBridge.onSymbolAction = (action, name) => {
         if (action === 'rename') void renameSymbolByName(editor, navCtx, name);
         else void gotoSymbolByName(editor, navCtx, name).then(found => {
-            if (!found) appInstance.appendOutput('info', `"${name}" is not defined in this document.`);
+            if (!found) appInstance.appendOutput('info', t('app.output.notDefined', { name }));
         });
     };
 
@@ -1801,7 +1794,7 @@ async function bootstrap(): Promise<void> {
                 if (isFile) {
                     // A link in a worksheet must not start a program or script, even after a yes.
                     if (isDesktop && !(await (await import('@tauri-apps/api/core')).invoke<boolean>('may_open_path', { path: target }))) {
-                        appInstance.appendOutput('error', `Not opened: ${target} is a program or script.`);
+                        appInstance.appendOutput('error', t('app.output.notOpenedProgram', { target }));
                         return;
                     }
                     await opener.openPath(target);
@@ -1811,7 +1804,7 @@ async function bootstrap(): Promise<void> {
                 window.open(url, '_blank', 'noopener,noreferrer');
             }
         } catch (e) {
-            appInstance.appendOutput('error', `Could not open ${url}: ${describeError(e)}`);
+            appInstance.appendOutput('error', t('app.output.couldNotOpenUrl', { url, reason: describeError(e) }));
         }
     }
 
@@ -1821,7 +1814,7 @@ async function bootstrap(): Promise<void> {
         return /^\/[A-Za-z]:/.test(path) ? path.slice(1) : path;
     }
 
-    appInstance.appendOutput('info', `CivilKit Calcs ${appVersion} started - server: ${serverUrl}`);
+    appInstance.appendOutput('info', t('app.output.started', { version: appVersion, server: serverUrl }));
 
     // Flush any server-manager log lines buffered before the Output panel mounted,
     // then redirect future ones straight into the panel.
@@ -1834,7 +1827,7 @@ async function bootstrap(): Promise<void> {
     const connectionMonitor = new ConnectionMonitor({
         probe: (timeoutMs: number) => activeBridge.api.checkHealth(timeoutMs),
         onStatusChanged: (status) => appInstance.setServerStatus(status),
-        onRecovered: () => { void runRefresh('Server reconnected - refreshing…'); },
+        onRecovered: () => { void runRefresh(t('app.output.reconnected')); },
         log: (msg: string) => appInstance.appendOutput('info', `[Server] ${msg}`),
     });
 
@@ -1847,12 +1840,11 @@ async function bootstrap(): Promise<void> {
         };
         serverManager.onUrlChanged = (newUrl: string) => {
             activeBridge.api.setBaseUrl(newUrl);
-            appInstance.appendOutput('info', `Server URL updated: ${newUrl}`);
+            appInstance.appendOutput('info', t('app.output.serverUrl', { url: newUrl }));
         };
         serverManager.onCrashExhausted = (crashOutput: string) => {
             appInstance.appendOutput('error',
-                'CalcpadCE server crashed repeatedly - auto-restart disabled. ' +
-                'Use Server → Restart Server to try again.');
+                t('app.output.serverCrashed'));
             if (crashOutput) appInstance.appendOutput('error', crashOutput);
         };
         // 'running' only means Rust saw a bound port, so applyLifecycle probes before going green.
@@ -1907,10 +1899,10 @@ async function bootstrap(): Promise<void> {
         if (activeGroup !== g) setActiveGroup(g);
         if (g.tabs.activeId !== id) g.tabs.activate(id);
         const choice = await confirmThreeWay({
-            title: 'Unsaved changes',
-            message: `Save changes to ${g.tabs.getTitle(id) ?? 'this document'} before closing?`,
-            yesLabel: 'Save',
-            noLabel: "Don't Save",
+            title: t('app.confirm.unsaved.title'),
+            message: t('app.confirm.unsaved.text', { name: g.tabs.getTitle(id) ?? t('app.confirm.thisDocument') }),
+            yesLabel: t('app.confirm.save'),
+            noLabel: t('app.confirm.dontSave'),
         });
         if (choice === 'cancel') return false;
         if (choice === 'yes') return !!await webFiles?.save();
@@ -2143,7 +2135,7 @@ async function bootstrap(): Promise<void> {
     // Export-tab plots. From the Server > Refresh menu, the Run action, and on reconnect.
     let refreshInFlight = false;
     let refreshQueued = false;
-    async function runRefresh(reason: string = 'Refreshing…'): Promise<void> {
+    async function runRefresh(reason: string = t('app.output.refreshing')): Promise<void> {
         // Coalesced rather than dropped: the reconnect refresh has no user to retry it, and
         // rendering against the server it just replaced is what it exists to correct.
         if (refreshInFlight) {
@@ -2218,7 +2210,7 @@ async function bootstrap(): Promise<void> {
         // The values are only "saved" once they reach the file - a form filled in
         // and left dirty in the editor is exactly what the user asked to avoid.
         await persistActiveTab?.();
-        appInstance.appendOutput('info', `Saved ${Object.keys(overrides).length} #UI value(s) to the document.`);
+        appInstance.appendOutput('info', t('app.output.uiSaved', { count: Object.keys(overrides).length }));
     }
 
     appInstance.onSaveUiOverridesRequest = () => { void saveUiOverrides(); };
@@ -2294,8 +2286,9 @@ async function bootstrap(): Promise<void> {
         refreshUiDirtyIndicator();
         if (notify) {
             const left = result.kept.filter((k) => !k.startsWith('map:')).length;
-            appInstance.appendOutput('info', `Wrote ${result.applied.length} input value(s) into the source as defaults`
-                + (left ? `; ${left} could not be written and stay as entered values.` : '.'));
+            appInstance.appendOutput('info', left
+                ? t('app.output.defaultsWrittenLeft', { count: result.applied.length, left })
+                : t('app.output.defaultsWritten', { count: result.applied.length }));
         }
         return result.applied.length;
     }
@@ -2303,7 +2296,7 @@ async function bootstrap(): Promise<void> {
     /** "Update defaults": the entered values become the defaults in the source. */
     appInstance.onUpdateDefaultsRequest = () => {
         if (writeFormToSource(activeGroup, true) === 0)
-            appInstance.appendOutput('info', 'No entered value could be written into a default.');
+            appInstance.appendOutput('info', t('app.output.noDefaults'));
         void refreshPreviewFor(activeGroup);
     };
 
@@ -2318,7 +2311,7 @@ async function bootstrap(): Promise<void> {
         uiOverrides.clear(docKey);
         uiOverridesDirty.delete(docKey);
         refreshUiDirtyIndicator();
-        appInstance.appendOutput('info', 'Entered input values cleared; the form shows the defaults in the source.');
+        appInstance.appendOutput('info', t('app.output.valuesCleared'));
         void refreshPreviewFor(activeGroup);
     };
 
@@ -2340,10 +2333,9 @@ async function bootstrap(): Promise<void> {
                     range: new monaco.Range(d.line, column, d.line, column),
                     options: {
                         showIfCollapsed: true,
-                        after: { content: `   \u2190 form: ${d.shown}`, inlineClassName: 'form-value-ghost' },
+                        after: { content: `   \u2190 ${t('app.formGhost', { shown: d.shown })}`, inlineClassName: 'form-value-ghost' },
                         hoverMessage: {
-                            value: `The input form holds **${d.shown}** for this line; the source says something else. `
-                                + 'Choose **Update defaults** in the results bar to write it here, or **Reset** to drop it.',
+                            value: t('app.formGhostHover', { shown: d.shown }),
                         },
                     },
                 };
@@ -2360,10 +2352,10 @@ async function bootstrap(): Promise<void> {
         const docKey = activeUiDocKey();
         if (uiOverridesDirty.has(docKey)) {
             const choice = await confirmThreeWay({
-                title: 'Unsaved input values',
-                message: 'Save the values entered in the input form before exiting? They are discarded otherwise.',
-                yesLabel: 'Save',
-                noLabel: "Don't Save",
+                title: t('app.confirm.uiValues.title'),
+                message: t('app.confirm.uiValues.text'),
+                yesLabel: t('app.confirm.save'),
+                noLabel: t('app.confirm.dontSave'),
             });
             if (choice === 'cancel') return false;
             if (choice === 'yes') await saveUiOverrides();
@@ -2398,10 +2390,10 @@ async function bootstrap(): Promise<void> {
     async function confirmDiscardMetadataDraft(docKey: string, title: string): Promise<boolean> {
         if (!metadataDirty.has(docKey)) return true;
         const choice = await confirmThreeWay({
-            title: 'Unsaved properties',
-            message: `Discard the unapplied Properties changes to ${title}?`,
-            yesLabel: 'Discard',
-            noLabel: 'Keep Editing',
+            title: t('app.confirm.properties.title'),
+            message: t('app.confirm.properties.text', { name: title }),
+            yesLabel: t('app.confirm.discard'),
+            noLabel: t('app.confirm.keepEditing'),
         });
         if (choice !== 'yes') return false;
         metadataDirty.delete(docKey);
@@ -2428,7 +2420,7 @@ async function bootstrap(): Promise<void> {
         const { installDesktopShell, openRequestedFiles } = await import('./desktop/shell');
         installDesktopShell({ isDirty: () => [...groups.values()].some(g => g.tabs.anyDirty()) });
         const files = webFiles;
-        if (files) void openRequestedFiles(paths => files.openPaths(paths)).catch(e => appInstance.appendOutput('error', `Could not open the files given at start: ${describeError(e)}`));
+        if (files) void openRequestedFiles(paths => files.openPaths(paths)).catch(e => appInstance.appendOutput('error', t('app.output.startFilesFailed', { reason: describeError(e) })));
     } else if (!isTauri && !hostMode) installBeforeUnloadGuard(() => [...groups.values()].some(g => g.tabs.anyDirty()));   // host mode: the host holds the text, nothing is lost by leaving
 
     // Host mode: the document in and out over postMessage (src/host/host.ts, docs/embedding.md "Host mode (full app)").
@@ -2528,7 +2520,7 @@ async function bootstrap(): Promise<void> {
                 });
             } catch (err) {
                 appInstance.appendOutput('warn',
-                    `Autosave failed for ${title}: ${err instanceof Error ? err.message : String(err)}`);
+                    t('app.output.autosaveFailed', { name: title, reason: err instanceof Error ? err.message : String(err) }));
             }
         }
 
@@ -2577,7 +2569,7 @@ async function bootstrap(): Promise<void> {
                 draftIds.set(newTabId, drafted.id);
             } catch (err) {
                 appInstance.appendOutput('warn',
-                    `Draft recovery failed for ${info.filename}: ${err instanceof Error ? err.message : String(err)}`);
+                    t('app.output.draftFailed', { name: info.filename, reason: err instanceof Error ? err.message : String(err) }));
             }
         }
 
@@ -2588,23 +2580,20 @@ async function bootstrap(): Promise<void> {
                 .map(d => `• ${d.filename}${d.filePath ? ` (${d.filePath})` : ''}`)
                 .join('\n');
             const choice = await confirmThreeWay({
-                title: 'Recover unsaved changes?',
-                message:
-                    `CalcpadCE found ${drafts.length} unsaved draft${drafts.length === 1 ? '' : 's'} `
-                    + `from a previous session:\n\n${summary}\n\n`
-                    + `Restore them into new tabs? Choose "Don't Restore" to discard.`,
-                yesLabel: 'Restore',
-                noLabel: "Don't Restore",
+                title: t('app.confirm.drafts.title'),
+                message: tn('app.confirm.drafts.text', drafts.length, { summary }),
+                yesLabel: t('app.confirm.restore'),
+                noLabel: t('app.confirm.dontRestore'),
             });
             if (choice === 'yes') {
                 for (const d of drafts) await restoreDraft(d);
-                appInstance.appendOutput('info', `Recovered ${drafts.length} draft(s).`);
+                appInstance.appendOutput('info', t('app.output.draftsRecovered', { count: drafts.length }));
             } else if (choice === 'no') {
                 for (const d of drafts) {
                     try { await tauriInvoke('draft_delete', { id: d.id }); }
                     catch { /* ignored */ }
                 }
-                appInstance.appendOutput('info', `Discarded ${drafts.length} draft(s).`);
+                appInstance.appendOutput('info', t('app.output.draftsDiscarded', { count: drafts.length }));
             }
             // 'cancel' leaves the drafts on disk - surfaced again on next launch.
         });
@@ -2643,7 +2632,7 @@ async function bootstrap(): Promise<void> {
                 if (shouldAutoEnterUiMode(activeGroup)) autoEnterUiMode();
                 await tauriBridge!.addRecentFile(path);
             } catch (err) {
-                appInstance.appendOutput('error', 'Failed to open file: ' + (err instanceof Error ? err.message : String(err)));
+                appInstance.appendOutput('error', t('app.output.openFailed', { reason: err instanceof Error ? err.message : String(err) }));
             }
         }
 
@@ -2762,10 +2751,10 @@ async function bootstrap(): Promise<void> {
             if (group.tabs.isDirty(id) && group.tabs.isLastReference(id)) {
                 if (id !== group.tabs.activeId) group.tabs.activate(id);
                 const choice = await confirmThreeWay({
-                    title: 'Unsaved changes',
-                    message: `Save changes to ${target.title} before closing?`,
-                    yesLabel: 'Save',
-                    noLabel: "Don't Save",
+                    title: t('app.confirm.unsaved.title'),
+                    message: t('app.confirm.unsaved.text', { name: target.title }),
+                    yesLabel: t('app.confirm.save'),
+                    noLabel: t('app.confirm.dontSave'),
                 });
                 if (choice === 'cancel') return false;
                 if (choice === 'yes') {
@@ -2789,7 +2778,7 @@ async function bootstrap(): Promise<void> {
 
         async function openNewWindow(): Promise<void> {
             try { await tauriInvoke('new_window'); }
-            catch (err) { appInstance.appendOutput('error', `Could not open a new window: ${err}`); }
+            catch (err) { appInstance.appendOutput('error', t('app.output.newWindowFailed', { reason: String(err) })); }
         }
 
         // ---- Per-group Tauri wiring (commands + drafts + drop) ----
@@ -2925,7 +2914,7 @@ async function bootstrap(): Promise<void> {
             try {
                 await tauriClipboard.writeText(text);
             } catch (err) {
-                appInstance.appendOutput('error', `Copy failed: ${err instanceof Error ? err.message : String(err)}`);
+                appInstance.appendOutput('error', t('app.output.copyFailed', { reason: err instanceof Error ? err.message : String(err) }));
             }
         };
 
@@ -3224,24 +3213,24 @@ async function bootstrap(): Promise<void> {
 
                 case 'stop-server':
                     if (serverManager) {
-                        appInstance.appendOutput('info', 'Stopping server…');
+                        appInstance.appendOutput('info', t('app.output.stopping'));
                         try {
                             await serverManager.forceStop();
-                            appInstance.appendOutput('info', 'Server stopped. Use Restart Server to start it again.');
+                            appInstance.appendOutput('info', t('app.output.stopped'));
                         } catch (err) {
-                            appInstance.appendOutput('error', `Stop failed: ${err instanceof Error ? err.message : String(err)}`);
+                            appInstance.appendOutput('error', t('app.output.stopFailed', { reason: err instanceof Error ? err.message : String(err) }));
                         }
                     }
                     break;
 
                 case 'restart-server':
                     if (serverManager) {
-                        appInstance.appendOutput('info', 'Restarting server…');
+                        appInstance.appendOutput('info', t('app.output.restarting'));
                         try {
                             await serverManager.restart();
-                            appInstance.appendOutput('info', `Server restarted at ${serverManager.getBaseUrl()}`);
+                            appInstance.appendOutput('info', t('app.output.restarted', { url: serverManager.getBaseUrl() }));
                         } catch (err) {
-                            appInstance.appendOutput('error', `Restart failed: ${err instanceof Error ? err.message : String(err)}`);
+                            appInstance.appendOutput('error', t('app.output.restartFailed', { reason: err instanceof Error ? err.message : String(err) }));
                         }
                     }
                     break;
@@ -3287,16 +3276,16 @@ async function bootstrap(): Promise<void> {
             if (data.type === 'serverLogResponse') {
                 if (data.error) {
                     appInstance.appendOutput('warn',
-                        `Server log unavailable (${data.path || '<unknown>'}): ${data.error}`);
+                        t('app.output.logUnavailable', { path: data.path || '<unknown>', reason: data.error }));
                     return;
                 }
                 const text = (data.content || '').trim();
                 if (!text) {
                     appInstance.appendOutput('info',
-                        `Server log is empty: ${data.path}`);
+                        t('app.output.logEmpty', { path: data.path }));
                     return;
                 }
-                appInstance.appendOutput('info', `--- Server log (${data.path}) ---`);
+                appInstance.appendOutput('info', t('app.output.logStart', { path: data.path }));
                 for (const line of text.split('\n')) {
                     if (!line.trim()) continue;
                     const level = /\[(INFO|WARN|WARNING|ERROR|CRASH)\]/i.exec(line)?.[1]?.toUpperCase();
@@ -3306,9 +3295,9 @@ async function bootstrap(): Promise<void> {
                         : 'error';
                     appInstance.appendOutput(sev, line);
                 }
-                appInstance.appendOutput('info', '--- end server log ---');
+                appInstance.appendOutput('info', t('app.output.logEnd'));
             } else if (data.type === 'pdfError') {
-                appInstance.appendOutput('error', String(data.message || 'PDF export failed'));
+                appInstance.appendOutput('error', String(data.message || t('app.output.pdfFailed')));
             } else if (data.type === 'pdfInfo') {
                 appInstance.appendOutput('info', String(data.message || ''));
             }
@@ -3546,7 +3535,7 @@ bootstrap().catch((err) => {
         'font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace',
         'white-space:pre-wrap', 'overflow:auto', 'z-index:2147483647',
     ].join(';'));
-    panel.textContent = `CivilKit Calcs failed to start.\n\n${detail}`;
+    panel.textContent = `${t('app.startFailed')}\n\n${detail}`;
     document.body.appendChild(panel);
 });
 

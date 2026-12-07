@@ -3,37 +3,35 @@
   <section class="settings-section cprs-numfmt">
     <h3 class="section-header" @click="open = !open">
       <span class="expand-icon" :class="{ collapsed: !open }">&#x25BC;</span>
-      Number format
+      {{ t('settings.numberFormat.title') }}
     </h3>
     <div v-show="open" class="section-body">
       <p class="cprs-hint">
-        How results and input boxes show numbers. The worksheet itself always uses a decimal point,
-        so files stay the same wherever they are opened.
+        {{ t('settings.numberFormat.intro') }}
       </p>
       <div class="setting-group">
-        <label for="cprs-numfmt-choice">Number format:</label>
+        <label for="cprs-numfmt-choice">{{ t('settings.numberFormat.label') }}</label>
         <select id="cprs-numfmt-choice" v-model="choice" aria-describedby="cprs-numfmt-example" @change="save">
-          <option value="auto">Automatic ({{ autoName }}, from the browser language)</option>
-          <option value="point">Point (1,234.5)</option>
-          <option value="comma">Comma (1.234,5)</option>
-          <option value="space">Space and comma (1&#x2009;234,5)</option>
+          <option value="auto">{{ t('settings.numberFormat.auto', { name: autoName }) }}</option>
+          <option value="point">{{ t('settings.numberFormat.point') }}</option>
+          <option value="comma">{{ t('settings.numberFormat.comma') }}</option>
+          <option value="space">{{ t('settings.numberFormat.space') }}</option>
         </select>
       </div>
       <div class="setting-group">
         <label for="cprs-numfmt-group">
           <input id="cprs-numfmt-group" v-model="grouping" type="checkbox" @change="save" />
-          Group digits (thousands separator)
+          {{ t('settings.numberFormat.group') }}
         </label>
       </div>
       <p id="cprs-numfmt-example" class="cprs-example" aria-live="polite">
-        Example: <span class="cprs-sample">{{ example }}</span>
+        {{ t('settings.numberFormat.example') }} <span class="cprs-sample">{{ example }}</span>
       </p>
       <p v-if="overridden" class="cprs-hint cprs-override">
-        This link sets the format for this page (numfmt in the address); the choice above applies without it.
+        {{ t('settings.numberFormat.override') }}
       </p>
       <p class="cprs-hint">
-        In an input box with a decimal comma, both 6,5 and 6.5 are accepted. Plots, code listings and
-        spreadsheet-style grids keep the decimal point.
+        {{ t('settings.numberFormat.inputHint') }}
       </p>
     </div>
   </section>
@@ -41,6 +39,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { t } from '../i18n'
 import {
   formatForLocale, languageNow, onNumberFormatChanged, resolve, sample, setSetting, storedSetting, urlOverride,
   type NumberFormatChoice,
@@ -52,8 +51,13 @@ const choice = ref<NumberFormatChoice>(stored.choice)
 const grouping = ref(stored.grouping)
 const overridden = urlOverride() !== null
 
-const NAMES = { point: 'point', comma: 'comma', space: 'space and comma' }
-const autoName = computed(() => NAMES[formatForLocale(languageNow())])
+const autoName = computed(() => {
+  switch (formatForLocale(languageNow())) {
+    case 'comma': return t('settings.numberFormat.nameComma')
+    case 'space': return t('settings.numberFormat.nameSpace')
+    default: return t('settings.numberFormat.namePoint')
+  }
+})
 const example = computed(() => {
   const o = urlOverride()
   return sample(resolve(o?.choice ?? choice.value), o?.grouping ?? grouping.value)

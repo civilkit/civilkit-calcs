@@ -2,6 +2,7 @@
 // each editor, plus the entry points the Variables tab uses.
 
 import * as monaco from 'monaco-editor';
+import { t } from '../../i18n';
 import { closeRename, openRename } from './rename';
 import { buildIndex } from './index-builder';
 import type { NavCtx } from './index-builder';
@@ -21,7 +22,7 @@ export function attachEditorNav(editor: monaco.editor.IStandaloneCodeEditor, nav
     return [
         editor.addAction({
             id: 'calcpad.renameEverywhere',
-            label: 'Rename Everywhere...',
+            label: t('nav.action.rename'),
             keybindings: [monaco.KeyCode.F2],
             contextMenuGroupId: '1_modification',
             contextMenuOrder: 1.1,
@@ -29,7 +30,7 @@ export function attachEditorNav(editor: monaco.editor.IStandaloneCodeEditor, nav
         }),
         editor.addAction({
             id: 'calcpad.quickRecall',
-            label: 'Find Variable or Function...',
+            label: t('nav.action.find'),
             keybindings: [PALETTE_KEYBINDING],
             contextMenuGroupId: 'navigation',
             contextMenuOrder: 1.8,

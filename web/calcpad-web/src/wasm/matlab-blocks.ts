@@ -8,6 +8,7 @@
 // The block runs the MatLivre engine (a MATLAB language implementation) in a worker; nothing else is exposed to it, so it has no
 // file or network access. The worksheet's own variables are not visible to the block: values go out through `% export:`.
 
+import { t, tn } from '../i18n';
 import { figureSvg, type FigureJson } from './matlab-figure';
 import { figurePlotly, needsPlotly, type FigureFull } from './matlab-plotly';
 import { definitionLine, plotlyMarkup, type ExportValue, type EngineError, type Substitution } from './python-blocks';
@@ -171,10 +172,10 @@ export class MatlabRunner {
             if (!p) return;
             this.pending.delete(e.data.id);
             if (e.data.error !== undefined) p.reject(new Error(e.data.error));
-            else { try { p.resolve(JSON.parse(e.data.answer ?? '') as MlAnswer); } catch { p.reject(new Error('unreadable answer from the MATLAB module')); } }
+            else { try { p.resolve(JSON.parse(e.data.answer ?? '') as MlAnswer); } catch { p.reject(new Error(t('matlab.error.unreadable'))); } }
         };
         w.onerror = (e: ErrorEvent) => {
-            const err = new Error(`the MATLAB module could not load: ${e.message || 'is it in this build?'}`);
+            const err = new Error(t('matlab.error.load', { reason: e.message || t('matlab.error.notInBuild') }));
             for (const p of this.pending.values()) p.reject(err);
             this.pending.clear();
             this.reset();
@@ -227,7 +228,7 @@ export class MatlabRunner {
             const v = a.vars?.[n];
             if (v === undefined) missing.push(n); else exports.push({ name: n, value: toExport(v) });
         }
-        if (missing.length) return { figures, text, exports: [], error: { message: `exported name${missing.length > 1 ? 's' : ''} not found or not a real number or array: ${missing.join(', ')}`, line: null } };
+        if (missing.length) return { figures, text, exports: [], error: { message: tn('matlab.error.missing', missing.length, { names: missing.join(', ') }), line: null } };
         return { figures, written, text, exports, error: null };
     }
 }

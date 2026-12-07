@@ -3,6 +3,7 @@
 // language (sheet.ts); these commands let a user start one, see the Calcpad it becomes, and leave
 // the sheet syntax for plain Calcpad when they want to.
 import * as monaco from 'monaco-editor';
+import { t } from '../i18n';
 import { compileSheet, isSheetText, SHEET_MARKER } from './sheet';
 import type { TabsLike } from './web-files';
 
@@ -60,7 +61,7 @@ function panel(title: string, sub: string): { box: HTMLDivElement; bar: HTMLDivE
     const bar = document.createElement('div');
     bar.style.cssText = 'display:flex;gap:8px';
     const x = document.createElement('button');
-    x.textContent = 'Close';
+    x.textContent = t('sheet.compiled.close');
     x.style.cssText = 'padding:3px 12px;cursor:pointer;font:inherit';
     head.append(h, s, bar, x);
     box.append(head);
@@ -80,21 +81,21 @@ function panel(title: string, sub: string): { box: HTMLDivElement; bar: HTMLDivE
 export async function showCompiled(editor: monaco.editor.IStandaloneCodeEditor | null | undefined): Promise<void> {
     const model = editor?.getModel();
     if (!editor || !model || !isSheetText(model.getValue())) {
-        const { box } = panel('Show compiled Calcpad', 'The active file is not a sheet.');
+        const { box } = panel(t('sheet.compiled.showTitle'), t('sheet.compiled.notSheet'));
         const p = document.createElement('p');
         p.style.padding = '12px';
-        p.textContent = `A sheet starts with the line ${SHEET_MARKER}. Use File > New to start one.`;
+        p.textContent = t('sheet.compiled.hint', { marker: SHEET_MARKER });
         box.append(p);
         return;
     }
     let c = await compileSheet(model.getValue(), true);
-    const { box, bar } = panel('Compiled Calcpad', 'Read only. Line numbers are your sheet\'s lines.');
+    const { box, bar } = panel(t('sheet.compiled.title'), t('sheet.compiled.readOnly'));
     const holder = document.createElement('div');
     holder.style.cssText = 'flex:1;min-height:0';
     holder.setAttribute('data-testid', 'compiled-view');
     box.append(holder);
     const copy = document.createElement('button');
-    copy.textContent = 'Copy';
+    copy.textContent = t('sheet.compiled.copy');
     copy.style.cssText = 'padding:3px 12px;cursor:pointer;font:inherit';
     copy.onclick = () => void navigator.clipboard?.writeText(c.text);
     bar.append(copy);

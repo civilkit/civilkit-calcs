@@ -4,6 +4,7 @@
 
 import { hostMode } from './host/flag';
 import { toHost } from './host/channel';
+import { t } from './i18n';
 
 const ID = 'cprs-update-notice';
 
@@ -19,14 +20,14 @@ function show(): void {
         'background:var(--vscode-notifications-background,#252526);color:var(--vscode-notifications-foreground,#ccc);' +
         'border:1px solid var(--vscode-focusBorder,#007fd4);box-shadow:0 4px 14px rgba(0,0,0,.4)';
     const text = document.createElement('span');
-    text.textContent = 'A new version of CivilKit Calcs is available. Save your work, then reload.';
+    text.textContent = t('update.notice.text');
     const reload = document.createElement('button');
-    reload.textContent = 'Reload';
+    reload.textContent = t('update.notice.reload');
     reload.className = 'modal-btn primary';
     reload.setAttribute('data-cprs-update-reload', '');
     reload.onclick = () => location.reload();
     const later = document.createElement('button');
-    later.textContent = 'Later';
+    later.textContent = t('update.notice.later');
     later.className = 'modal-btn';
     later.onclick = () => box.remove();
     box.append(text, reload, later);

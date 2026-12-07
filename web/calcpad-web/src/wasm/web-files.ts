@@ -26,6 +26,7 @@ import { buildMatlabProject } from './matlab-export';
 import { buildCpz, readCpz } from './cpz';
 import { dbRequest, libraryPath, STORE_HANDLES } from './library';
 import { hostMode } from '../host/flag';
+import { t, tn } from '../i18n';
 import type { EngineFile } from './transport';
 import { isDesktop } from '../desktop/flag';
 import * as disk from '../desktop/disk';
@@ -175,7 +176,7 @@ export class WebFiles {
         d.style.cssText = 'position:fixed;inset:8px;z-index:3000;pointer-events:none;display:flex;align-items:center;justify-content:center;' +
             'border:3px dashed var(--vscode-focusBorder,#0060c0);border-radius:10px;background:rgba(0,96,192,.10);' +
             'font:600 18px system-ui,sans-serif;color:var(--vscode-foreground,#222)';
-        d.textContent = this.o.importer ? 'Drop to open a worksheet (.cpd) or import one (.xmcd, .mcdx)' : 'Drop to open a worksheet';
+        d.textContent = this.o.importer ? t('files.drop.openOrImport') : t('files.drop.open');
         document.body.appendChild(d);
         this.dropHint = d;
     }
@@ -187,14 +188,14 @@ export class WebFiles {
         for (const f of files) {
             const changed = await this.o.library.put(f.path, f.data);
             if (changed && hostMode) {
-                this.o.log('info', `#write: ${baseName(f.path)} is kept for this session only (the host owns the files).`);
+                this.o.log('info', t('files.write.hostOnly', { name: baseName(f.path) }));
             } else if (isDesktop && !hostMode) {
                 // Every time, not only on a change: the copy on disk may have been edited or deleted since. Files are written
                 // only by a report or Write to Disk, never by the live preview, so this is no extra work while typing.
                 await this.writeBesideWorksheet(f);
             } else if (changed) {
                 download(baseName(f.path), f.data as BlobPart);
-                this.o.log('info', `#write: ${baseName(f.path)} downloaded and kept in the library.`);
+                this.o.log('info', t('files.write.downloaded', { name: baseName(f.path) }));
             }
         }
     }
@@ -208,11 +209,11 @@ export class WebFiles {
         const parts = f.path.split('/').filter(Boolean);
         // One plain relative path: no `..` or `.`, and no backslash, drive letter or NUL (a Windows separator is not split on above).
         if (!onDisk || !dir || !parts.length || parts.some(p => p === '..' || p === '.' || /[\\:\0]/.test(p))) {
-            this.o.log('info', `#write: ${baseName(f.path)} is kept in the library. Save the worksheet to write its files next to it.`);
+            this.o.log('info', t('files.write.keptSave', { name: baseName(f.path) }));
             return;
         }
         if (!(await this.mayWriteBeside(onDisk.path, dir, parts.join('/')))) {
-            this.o.log('info', `#write: ${baseName(f.path)} is kept in the library; writing files next to the worksheet was declined.`);
+            this.o.log('info', t('files.write.keptDeclined', { name: baseName(f.path) }));
             return;
         }
         const sep = dir.includes('\\') && !dir.includes('/') ? '\\' : '/';
@@ -221,7 +222,7 @@ export class WebFiles {
             await disk.writeDisk(target, f.data);
             this.o.log('info', `#write: ${target}`);
         } catch (e) {
-            this.o.log('error', `#write: could not write ${target}: ${e instanceof Error ? e.message : String(e)}`);
+            this.o.log('error', t('files.write.failed', { target, reason: e instanceof Error ? e.message : String(e) }));
         }
     }
 
@@ -233,8 +234,8 @@ export class WebFiles {
         const known = this.writeBeside.get(worksheet);
         if (known !== undefined) return known;
         const { ask } = await import('@tauri-apps/plugin-dialog');
-        const ok = await ask(`This worksheet writes files with #write, next to itself:\n\n${dir}\n(for example ${example})\n\nAllow it to write files there?`, {
-            title: 'Write files next to the worksheet', kind: 'warning', okLabel: 'Allow', cancelLabel: 'Keep in library',
+        const ok = await ask(t('files.write.confirm', { dir, example }), {
+            title: t('files.write.confirmTitle'), kind: 'warning', okLabel: t('files.write.allow'), cancelLabel: t('files.write.keepInLibrary'),
         });
         this.writeBeside.set(worksheet, ok);
         return ok;
@@ -248,7 +249,7 @@ export class WebFiles {
             try {
                 items.push({ file: await handle.getFile(), handle });
             } catch (e) {
-                this.o.log('error', `Could not open ${p}: ${e instanceof Error ? e.message : String(e)}`);
+                this.o.log('error', t('files.error.open', { path: p, reason: e instanceof Error ? e.message : String(e) }));
             }
         }
         await this.openFiles(items);
@@ -268,7 +269,7 @@ export class WebFiles {
                 handles = await picker.showOpenFilePicker({
                     multiple: true,
                     types: [{
-                        description: 'Calcpad worksheets and data',
+                        description: t('files.picker.worksheetsAndData'),
                         accept: { 'text/plain': ['.cpd', '.sheet', '.txt', '.csv'], 'application/vnd.ms-excel': ['.xlsx', '.xlsm'], 'application/xml': ['.xmcd', '.mcdx'], ...(MATLAB_ENABLED ? { 'text/x-matlab': ['.m'] } : {}) },
                     }],
                 });
@@ -286,7 +287,7 @@ export class WebFiles {
         const tabs = this.o.tabs();
         const tab = tabs.activeTab;
         const text = tabs.activeModel?.getValue() ?? '';
-        if (!tab || !hasMatlabBlock(text)) { this.o.log('info', 'This worksheet has no #matlab block to save as a MATLAB project.'); return; }
+        if (!tab || !hasMatlabBlock(text)) { this.o.log('info', t('files.matlab.none')); return; }
         let reportHtml: string | undefined;
         try {
             const res = await fetch(`${window.location.origin}/api/calcpad/convert`, {
@@ -297,7 +298,7 @@ export class WebFiles {
         } catch { /* the zip is made without the report */ }
         const { name, zip } = buildMatlabProject({ title: /^untitled/i.test(tab.title || '') ? (/^"\s*(.+)$/m.exec(text)?.[1] ?? tab.title) : (tab.title || 'worksheet'), worksheet: text, library: this.o.library, reportHtml });
         download(`${name}.zip`, zip as BlobPart, 'application/zip');
-        this.o.log('info', `Saved ${name}.zip: the MATLAB code, its function files and the report.`);
+        this.o.log('info', t('files.matlab.saved', { name }));
     }
 
     /** File > Save with its files (.cpz): the worksheet and the library files it uses, in one zip that opens here again. */
@@ -309,13 +310,13 @@ export class WebFiles {
         const title = /^untitled/i.test(tab.title || '') ? (/^"\s*(.+)$/m.exec(text)?.[1] ?? tab.title ?? 'worksheet') : (tab.title || 'worksheet');
         const { name, zip } = buildCpz({ title, worksheet: text, sheet: /\.sheet$/i.test(tab.filePath ?? '') || isSheetText(text), library: this.o.library });
         download(`${name}.cpz`, zip as BlobPart, 'application/zip');
-        this.o.log('info', `Saved ${name}.cpz: the worksheet and the files it uses. Open it here to get them all back.`);
+        this.o.log('info', t('files.bundle.saved', { name }));
     }
 
     async addToLibrary(): Promise<void> {
         const files = await pickWithInput('', true);
         for (const f of files) await this.o.library.put(f.name, new Uint8Array(await f.arrayBuffer()));
-        if (files.length) this.o.log('info', `Added ${files.map(f => f.name).join(', ')} to the library.`);
+        if (files.length) this.o.log('info', t('files.library.added', { names: files.map(f => f.name).join(', ') }));
     }
 
     /** Worksheets open in the editor; every file goes into the library. */
@@ -326,16 +327,16 @@ export class WebFiles {
                     const b = await readCpz(new Uint8Array(await file.arrayBuffer()));
                     for (const f of b.files) await this.o.library.put(libraryPath(f.path), f.data);
                     this.openTab(libraryPath(b.main), b.text);
-                    this.o.log('info', `${file.name} opened: ${b.main}${b.files.length ? ` and ${b.files.length} file${b.files.length > 1 ? 's' : ''} in the library` : ''}.`);
+                    this.o.log('info', b.files.length ? tn('files.bundle.openedWithFiles', b.files.length, { name: file.name, main: b.main }) : t('files.bundle.opened', { name: file.name, main: b.main }));
                 } catch (e) {
-                    this.o.log('error', `${file.name} could not be opened: ${e instanceof Error ? e.message : String(e)}`);
+                    this.o.log('error', t('files.error.cannotOpen', { name: file.name, reason: e instanceof Error ? e.message : String(e) }));
                 }
                 continue;
             }
             if (MATLAB_ENABLED && MATLAB_FILE.test(file.name) && isFunctionFile(new TextDecoder().decode(await file.arrayBuffer()))) {
                 // A function file is kept for the #matlab blocks that call it (matlab-blocks.ts withHelpers); it is not a worksheet.
                 await this.o.library.put(libraryPath(file.name), new Uint8Array(await file.arrayBuffer()));
-                this.o.log('info', `${file.name} is a function file: it is in the library, and a #matlab block that calls ${file.name.replace(MATLAB_FILE, '')} uses it.`);
+                this.o.log('info', t('files.matlab.functionFile', { name: file.name, function: file.name.replace(MATLAB_FILE, '') }));
                 continue;
             }
             if (MATLAB_ENABLED && MATLAB_FILE.test(file.name)) {
@@ -344,7 +345,7 @@ export class WebFiles {
                 const code = new TextDecoder().decode(await file.arrayBuffer()).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\n+$/, '');
                 const path = libraryPath(file.name.replace(MATLAB_FILE, '.cpd'));
                 this.openTab(path, `"${file.name}\n#matlab\n${code}\n% export:\n#end matlab\n`);
-                this.o.log('info', `${file.name} opened as a worksheet with a #matlab block. Name the variables to hand to Calcpad on the % export: line.`);
+                this.o.log('info', t('files.matlab.openedScript', { name: file.name }));
                 continue;
             }
             if (this.o.importer && IMPORT_EXT.test(file.name)) {
@@ -359,7 +360,7 @@ export class WebFiles {
                 this.openTab(path, new TextDecoder().decode(data));
                 this.addRecent(path);
             } else {
-                this.o.log('info', `${file.name} is in the library, for #read or #include.`);
+                this.o.log('info', t('files.library.keptFor', { name: file.name }));
             }
         }
     }
@@ -404,7 +405,7 @@ export class WebFiles {
             this.openTab(entry.path, text);
             this.addRecent(entry.path);
         } else {
-            this.o.log('warn', `${entry.name} is no longer in the library; open it again.`);
+            this.o.log('warn', t('files.recent.gone', { name: entry.name }));
             await this.open();
         }
     }
@@ -425,14 +426,14 @@ export class WebFiles {
                 try {
                     handle = await picker.showSaveFilePicker({
                         suggestedName: suggested,
-                        types: [isSheet ? { description: 'Sheet (Markdown style)', accept: { 'text/plain': ['.sheet'] } } : { description: 'Calcpad worksheet', accept: { 'text/plain': ['.cpd'] } }],
+                        types: [isSheet ? { description: t('files.picker.sheet'), accept: { 'text/plain': ['.sheet'] } } : { description: t('files.picker.worksheet'), accept: { 'text/plain': ['.cpd'] } }],
                     });
                 } catch {
                     return false; // cancelled
                 }
                 path = libraryPath(handle.name);
             } else {
-                const name = window.prompt('Save as', suggested);
+                const name = window.prompt(t('files.saveAs'), suggested);
                 if (!name) return false;
                 handle = undefined;
                 path = libraryPath(/\.\w+$/.test(name) ? name : `${name}.${ext}`);
@@ -445,7 +446,7 @@ export class WebFiles {
                 await writable.close();
                 await this.rememberHandle(path!, handle);
             } catch (e) {
-                this.o.log('error', `Could not save ${baseName(path!)}: ${e instanceof Error ? e.message : String(e)}`);
+                this.o.log('error', t('files.error.save', { name: baseName(path!), reason: e instanceof Error ? e.message : String(e) }));
                 return false;
             }
         } else {
@@ -554,29 +555,29 @@ body{display:flex;flex-direction:column}
         };
         const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl';
         // In a browser Ctrl+O and Ctrl+N belong to the browser (main.ts), so only Save shows a shortcut there.
-        item('New sheet', () => newSheet(this.o.tabs()));
-        item('New Calcpad worksheet', () => this.newWorksheet());
-        item('Open...', () => void this.open(), isDesktop ? `${mod}+O` : '');
-        if (this.o.importer) item('Import worksheet...', () => void this.o.importer!.pick());
-        if (this.o.sheetImport) item('Import spreadsheet...', () => void this.o.sheetImport!.pick());
-        if (this.o.openSamples) item('Samples...', () => this.o.openSamples!());
-        item('Save', () => void this.save(), `${mod}+S`);
-        item('Save as...', () => void this.save(true), `${mod}+Shift+S`);
-        item('Save with its files (.cpz)...', () => void this.saveBundle());
-        if (MATLAB_ENABLED) item('Save as MATLAB project (.zip)...', () => void this.saveMatlabProject());
+        item(t('files.menu.newSheet'), () => newSheet(this.o.tabs()));
+        item(t('files.menu.newWorksheet'), () => this.newWorksheet());
+        item(t('files.menu.open'), () => void this.open(), isDesktop ? `${mod}+O` : '');
+        if (this.o.importer) item(t('files.menu.importWorksheet'), () => void this.o.importer!.pick());
+        if (this.o.sheetImport) item(t('files.menu.importSpreadsheet'), () => void this.o.sheetImport!.pick());
+        if (this.o.openSamples) item(t('files.menu.samples'), () => this.o.openSamples!());
+        item(t('files.menu.save'), () => void this.save(), `${mod}+S`);
+        item(t('files.menu.saveAs'), () => void this.save(true), `${mod}+Shift+S`);
+        item(t('files.menu.saveBundle'), () => void this.saveBundle());
+        if (MATLAB_ENABLED) item(t('files.menu.saveMatlab'), () => void this.saveMatlabProject());
         menu.appendChild(document.createElement('hr'));
-        head('Recent');
+        head(t('files.menu.recent'));
         const recent = readRecent();
-        if (!recent.length) empty('No recent worksheets');
+        if (!recent.length) empty(t('files.menu.noRecent'));
         for (const r of recent) item(r.name, () => void this.openRecent(r), new Date(r.time).toLocaleDateString());
         menu.appendChild(document.createElement('hr'));
-        item('Print PDF...', () => this.o.print());
-        if (this.o.openExport) item('Export...', () => this.o.openExport!());
-        if (this.o.exportXlsx) item('Export Excel...', () => this.o.exportXlsx!());
+        item(t('files.menu.printPdf'), () => this.o.print());
+        if (this.o.openExport) item(t('files.menu.export'), () => this.o.openExport!());
+        if (this.o.exportXlsx) item(t('files.menu.exportExcel'), () => this.o.exportXlsx!());
         menu.appendChild(document.createElement('hr'));
-        head('Library (#include and #read)');
+        head(t('files.menu.library'));
         const files = this.o.library.list();
-        if (!files.length) empty('Empty. Open or add files.');
+        if (!files.length) empty(t('files.menu.libraryEmpty'));
         for (const f of files) {
             const row = document.createElement('div');
             row.className = 'cprs-row';
@@ -586,10 +587,10 @@ body{display:flex;flex-direction:column}
                 if (isM) this.openMatlabFile(f.path);
                 else if (WORKSHEET_EXT.test(f.name)) this.openTab(f.path, new TextDecoder().decode(f.data));
                 else download(f.name, f.data as BlobPart);
-            }, isM || WORKSHEET_EXT.test(f.name) ? 'open' : 'download');
+            }, isM || WORKSHEET_EXT.test(f.name) ? t('files.menu.itemOpen') : t('files.menu.itemDownload'));
             const x = document.createElement('button');
             x.className = 'cprs-x';
-            x.title = `Remove ${f.name} from the library`;
+            x.title = t('files.menu.remove', { name: f.name });
             x.textContent = '×';
             x.addEventListener('click', () => {
                 this.closeMenu();
@@ -597,7 +598,7 @@ body{display:flex;flex-direction:column}
             });
             row.append(open, x);
         }
-        item('Add files to the library...', () => void this.addToLibrary());
+        item(t('files.menu.addFiles'), () => void this.addToLibrary());
         document.body.appendChild(menu);
         if (anchor) {
             const r = anchor.getBoundingClientRect();

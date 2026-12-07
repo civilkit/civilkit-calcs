@@ -6,6 +6,7 @@
 //   #python                a line holding only this (any case, surrounding blanks allowed) opens a block
 //   #end python            a line holding only this closes it; no nesting; a block left open runs to the end
 
+import { t, tn } from '../i18n';
 import { markdownToHtml } from './python-markdown';
 
 export interface PyBlock {
@@ -98,7 +99,7 @@ const NOTE_STYLE = 'margin:4pt 0;padding:4pt 8pt;border-left:3pt solid #8a8a8a;b
  */
 export function plotlyMarkup(figureJson: string, title: string): string {
     const name = title.replace(/<[^>]*>/g, '').trim();
-    const note = `Interactive chart${name ? `: ${escapeHtml(name)}` : ''}. It is drawn in the browser and is not carried by print or export.`;
+    const note = escapeHtml(name ? t('python.note.chartTitled', { title: name }) : t('python.note.chart'));
     return `<div class="cprs-plotly-wrap" style="margin:4pt 0"><div class="cprs-plotly" data-fig="${base64Utf8(figureJson)}"></div>`
         + `<p class="cprs-plotly-note" style="${NOTE_STYLE}" data-title="${escapeHtml(name)}">${note}</p></div>`;
 }
@@ -112,8 +113,8 @@ export type PanelItem =
 /** What a widget shows as text: `L = 6 m`, `material = Steel`, `ribs = yes`. */
 export function panelWidgetText(w: PanelWidgetSpec): string {
     if (w.kind === 'select') return `${w.label} = ${w.options?.[w.value as number] ?? w.value}`;
-    if (w.kind === 'checkbox') return `${w.label} = ${w.value ? 'yes' : 'no'}`;
-    if (w.kind === 'button') return `${w.label}: pressed ${w.value} time${w.value === 1 ? '' : 's'}`;
+    if (w.kind === 'checkbox') return `${w.label} = ${w.value ? t('python.widget.yes') : t('python.widget.no')}`;
+    if (w.kind === 'button') return tn('python.widget.pressed', Number(w.value), { label: w.label });
     return `${w.label} = ${w.value}${w.unit ? ` ${w.unit}` : ''}`;
 }
 
@@ -158,9 +159,9 @@ export function resolvePanelItems(items: PanelItem[]): PanelItem[] {
  */
 export function panelMarkup(panelJson: string, runKey: string): string {
     let spec: { id: string; widgets: PanelWidgetSpec[]; plotly?: boolean; first: { out: PanelItem[] } };
-    try { spec = JSON.parse(panelJson); } catch { return '<p><span class="err">Python error: the panel could not be read.</span></p>'; }
+    try { spec = JSON.parse(panelJson); } catch { return `<p><span class="err">Python error: ${escapeHtml(t('python.panelUnreadable'))}</span></p>`; }
     const out = spec.first.out.map(panelItemMarkup).join('');
-    const note = `Interactive panel ${escapeHtml(spec.id)}: ${spec.widgets.map((w) => escapeHtml(panelWidgetText(w))).join(', ')}. It is drawn in the browser; print and export show it at these values.`;
+    const note = escapeHtml(t('python.note.panel', { id: spec.id, widgets: spec.widgets.map((w) => panelWidgetText(w)).join(', ') }));
     const wire = JSON.stringify({ id: spec.id, widgets: spec.widgets, types: spec.first.out.map((o) => o.t) });
     return `<div class="cprs-panel" data-panel="${escapeHtml(spec.id)}" data-run="${escapeHtml(runKey)}"${spec.plotly ? ' data-plotly="1"' : ''} data-spec="${base64Utf8(wire)}" style="margin:6pt 0">`
         + `<div class="cprs-panel-ui"></div><div class="cprs-panel-out">${out}</div>`

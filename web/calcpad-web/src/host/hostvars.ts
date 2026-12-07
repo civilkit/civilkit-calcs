@@ -2,6 +2,7 @@
 // and the names the host defines (`civilkit-define`) are drawn in the accent colour with the host's note as the hover text, so a value that
 // comes from the model does not look like one typed into the sheet. Nothing here touches the document.
 import * as monaco from 'monaco-editor';
+import { t } from '../i18n';
 import type { NameItem } from './define';
 
 let items: NameItem[] = [];
@@ -36,7 +37,7 @@ function registerOnce(): void {
                     suggestions: list.map((i) => ({
                         label: { label: i.name, description: i.unit || undefined },
                         kind: monaco.languages.CompletionItemKind.Variable,
-                        detail: [i.unit, i.detail].filter(Boolean).join(' - ') || 'from the host',
+                        detail: [i.unit, i.detail].filter(Boolean).join(' - ') || t('editor.completion.fromHost'),
                         insertText: i.name,
                         sortText: `0_${i.name}`,       // the host's names first
                         range,

@@ -50,6 +50,7 @@ import {
     type InlineImageBudget,
 } from 'calcpad-frontend';
 import { setAppTheme, coerceAppTheme } from '../editor/app-theme';
+import { t } from '../i18n';
 
 const SETTINGS_DIR_NAME = 'settings';
 const FONTS_DIR_NAME = 'fonts';
@@ -170,7 +171,7 @@ export class TauriMessageBridge extends BaseMessageBridge {
     }
 
     protected async showAlert(title: string, message: string, kind: 'info' | 'warning' | 'error'): Promise<void> {
-        await dialogMessage(message, { title, kind, okLabel: 'OK' });
+        await dialogMessage(message, { title, kind, okLabel: t('tauri.ok') });
     }
 
     protected coerceColorTheme(raw: string | undefined | null): string {
@@ -183,12 +184,12 @@ export class TauriMessageBridge extends BaseMessageBridge {
 
     protected async pickImageSrc(): Promise<string | null> {
         const selected = await dialogOpen({
-            title: 'Insert Image',
+            title: t('tauri.insertImage'),
             multiple: false,
             defaultPath: this.getDialogDefaultPath(),
             filters: [
-                { name: 'Images', extensions: [...IMAGE_EXTENSIONS] },
-                { name: 'All Files', extensions: ['*'] },
+                { name: t('tauri.filter.images'), extensions: [...IMAGE_EXTENSIONS] },
+                { name: t('tauri.filter.all'), extensions: ['*'] },
             ],
         });
         if (!selected || Array.isArray(selected)) return null;
@@ -282,9 +283,9 @@ export class TauriMessageBridge extends BaseMessageBridge {
         const startDir = docDir || (this.getDialogDefaultPath() ?? '');
         const sep = startDir.includes('\\') ? '\\' : '/';
         const savePath = await dialogSave({
-            title: 'Save Image',
+            title: t('tauri.saveImage'),
             defaultPath: startDir ? `${startDir}${sep}${img.filename}` : img.filename,
-            filters: [{ name: 'Images', extensions: [...IMAGE_EXTENSIONS] }],
+            filters: [{ name: t('tauri.filter.images'), extensions: [...IMAGE_EXTENSIONS] }],
         });
         if (!savePath) return null;
         this.rememberDialogDir(savePath);
@@ -312,7 +313,7 @@ export class TauriMessageBridge extends BaseMessageBridge {
         const chosen = await dialogSave({
             title: req.dialogTitle,
             defaultPath: this.getExportDefaultPath(req),
-            filters: [{ name: `${req.dialogTitle} Files`, extensions: req.extensions }],
+            filters: [{ name: t('tauri.filter.exportFiles', { title: req.dialogTitle }), extensions: req.extensions }],
         });
         if (!chosen) return null;
         const filePath = withExtension(chosen, req.extensions);
@@ -329,11 +330,11 @@ export class TauriMessageBridge extends BaseMessageBridge {
     }
 
     protected async onPdfSaved(filePath: string): Promise<void> {
-        const open = await dialogAsk(`PDF saved to ${filePath}`, {
-            title: 'PDF export complete',
+        const open = await dialogAsk(t('tauri.pdf.saved', { path: filePath }), {
+            title: t('tauri.pdf.complete'),
             kind: 'info',
-            okLabel: 'Open PDF',
-            cancelLabel: 'Close',
+            okLabel: t('tauri.pdf.open'),
+            cancelLabel: t('tauri.close'),
         });
         if (open) await this.openPathSafe(filePath);
     }
@@ -388,7 +389,7 @@ export class TauriMessageBridge extends BaseMessageBridge {
 
     protected async onPdfError(err: unknown): Promise<boolean> {
         const msg = err instanceof Error ? err.message : String(err);
-        this.postToVue({ type: 'pdfError', message: `PDF export failed: ${msg}` });
+        this.postToVue({ type: 'pdfError', message: t('tauri.pdf.failed', { reason: msg }) });
         this.handleGetServerLog();
 
         // The export is retried only if the user accepts the download, so the retry
@@ -399,10 +400,10 @@ export class TauriMessageBridge extends BaseMessageBridge {
         if (isBrowserLaunchFailed(err)) {
             try {
                 return await dialogAsk(msg, {
-                    title: 'Browser failed to start',
+                    title: t('tauri.browser.failedTitle'),
                     kind: 'warning',
-                    okLabel: 'Retry',
-                    cancelLabel: 'Close',
+                    okLabel: t('tauri.retry'),
+                    cancelLabel: t('tauri.close'),
                 });
             } catch {
                 return false;
@@ -410,7 +411,7 @@ export class TauriMessageBridge extends BaseMessageBridge {
         }
 
         try {
-            await dialogMessage(msg, { title: 'Failed to generate PDF', kind: 'error', okLabel: 'OK' });
+            await dialogMessage(msg, { title: t('tauri.pdf.generateFailed'), kind: 'error', okLabel: t('tauri.ok') });
         } catch {
             /* output panel already carries the error */
         }
@@ -420,7 +421,7 @@ export class TauriMessageBridge extends BaseMessageBridge {
     protected async onExportError(message: string): Promise<void> {
         await super.onExportError(message);
         try {
-            await dialogMessage(message, { title: 'Export failed', kind: 'error', okLabel: 'OK' });
+            await dialogMessage(message, { title: t('tauri.export.failed'), kind: 'error', okLabel: t('tauri.ok') });
         } catch {
             /* output panel already carries the message */
         }
@@ -574,13 +575,13 @@ export class TauriMessageBridge extends BaseMessageBridge {
 
     async openFile(): Promise<{ path: string; content: string } | null> {
         const selected = await dialogOpen({
-            title: 'Open File',
+            title: t('tauri.openFile'),
             multiple: false,
             defaultPath: this.getDialogDefaultPath(),
             filters: [
-                { name: 'CalcpadCE Files', extensions: ['cpd', 'cpdz'] },
-                { name: 'CalcpadCE Compiled', extensions: ['cpdz'] },
-                { name: 'All Files', extensions: ['*'] },
+                { name: t('tauri.filter.files'), extensions: ['cpd', 'cpdz'] },
+                { name: t('tauri.filter.compiled'), extensions: ['cpdz'] },
+                { name: t('tauri.filter.all'), extensions: ['*'] },
             ],
         });
         if (!selected || Array.isArray(selected)) return null;
@@ -664,12 +665,12 @@ export class TauriMessageBridge extends BaseMessageBridge {
 
     async saveFileAs(content: string): Promise<string | null> {
         const filePath = await dialogSave({
-            title: 'Save File',
+            title: t('tauri.saveFile'),
             defaultPath: this.getSaveDialogDefaultPath(),
             filters: [
-                { name: 'CalcpadCE Files', extensions: ['cpd'] },
-                { name: 'CalcpadCE Compiled', extensions: ['cpdz'] },
-                { name: 'All Files', extensions: ['*'] },
+                { name: t('tauri.filter.files'), extensions: ['cpd'] },
+                { name: t('tauri.filter.compiled'), extensions: ['cpdz'] },
+                { name: t('tauri.filter.all'), extensions: ['*'] },
             ],
         });
         if (!filePath) return null;
@@ -716,7 +717,7 @@ export class TauriMessageBridge extends BaseMessageBridge {
 
     private async handleOpenFolder(): Promise<void> {
         const folder = await dialogOpen({
-            title: 'Open Folder',
+            title: t('tauri.openFolder'),
             directory: true,
             multiple: false,
             recursive: true,
@@ -886,8 +887,8 @@ export class TauriMessageBridge extends BaseMessageBridge {
                 path: '',
                 content: '',
                 error: this.getServerLogDir()
-                    ? 'No server log file found yet.'
-                    : 'Server directory not resolved - server log only available in the desktop build.',
+                    ? t('tauri.log.none')
+                    : t('tauri.log.noDir'),
             });
             return;
         }
@@ -956,21 +957,16 @@ export class TauriMessageBridge extends BaseMessageBridge {
      */
     private async offerBrowserDownload(downloadSizeMb: number): Promise<boolean> {
         const advice = await this.browserInstallAdvice();
-        const size = downloadSizeMb > 0 ? `about ${downloadSizeMb} MB` : 'a few hundred MB';
-        const question =
-            'PDF export needs a Chromium-family browser, but none was found.\n\n'
-            + `CalcpadCE can download a private headless Chromium (${size}) just for exports, `
-            + 'or you can install a browser yourself:\n\n'
-            + advice
-            + '\n\nDownload the bundled Chromium now?';
+        const size = downloadSizeMb > 0 ? t('tauri.chromium.aboutMb', { mb: downloadSizeMb }) : t('tauri.chromium.fewHundred');
+        const question = t('tauri.chromium.question', { size, advice });
 
         let accepted = false;
         try {
             accepted = await dialogAsk(question, {
-                title: 'Chromium browser required for PDF export',
+                title: t('tauri.chromium.title'),
                 kind: 'warning',
-                okLabel: 'Download Chromium',
-                cancelLabel: 'Not now',
+                okLabel: t('tauri.chromium.download'),
+                cancelLabel: t('tauri.notNow'),
             });
         } catch {
             this.postToVue({ type: 'pdfError', message: question });
@@ -980,24 +976,23 @@ export class TauriMessageBridge extends BaseMessageBridge {
         if (!accepted) {
             this.postToVue({
                 type: 'pdfError',
-                message: 'PDF export cancelled - no Chromium-family browser available.\n\n' + advice
-                    + '\n\nAfter installing one, restart CalcpadCE (Server → Restart App) and try again.',
+                message: t('tauri.chromium.cancelled', { advice }),
             });
             return false;
         }
 
-        this.postToVue({ type: 'pdfInfo', message: 'Downloading headless Chromium - this can take a few minutes…' });
+        this.postToVue({ type: 'pdfInfo', message: t('tauri.chromium.downloading') });
         try {
             const path = await installPdfBrowser(this.apiClient.getBaseUrl(), this.apiClient.authHeaders());
-            this.postToVue({ type: 'pdfInfo', message: `Chromium ready: ${path}` });
+            this.postToVue({ type: 'pdfInfo', message: t('tauri.chromium.ready', { path }) });
             return true;
         } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
-            this.postToVue({ type: 'pdfError', message: `Chromium download failed: ${msg}` });
+            this.postToVue({ type: 'pdfError', message: t('tauri.chromium.downloadFailed', { reason: msg }) });
             try {
                 await dialogMessage(
-                    `The download failed: ${msg}\n\nInstall a browser instead:\n\n${advice}`,
-                    { title: 'Chromium download failed', kind: 'error', okLabel: 'OK' },
+                    t('tauri.chromium.failedText', { reason: msg, advice }),
+                    { title: t('tauri.chromium.downloadFailedTitle'), kind: 'error', okLabel: t('tauri.ok') },
                 );
             } catch {
                 /* output panel already carries the error */
@@ -1182,14 +1177,14 @@ export class TauriMessageBridge extends BaseMessageBridge {
         if (name.toLowerCase() === DEFAULT_PRESET_NAME) {
             this.postToVue({
                 type: 'saveNamedConfigError',
-                message: 'The "default" preset is protected and cannot be overridden.',
+                message: t('tauri.preset.protected'),
             });
             return;
         }
         if (/[\\/:*?"<>|\x00-\x1f]/.test(name)) {
             this.postToVue({
                 type: 'saveNamedConfigError',
-                message: 'Config name contains invalid characters.',
+                message: t('tauri.preset.invalid'),
             });
             return;
         }
@@ -1201,7 +1196,7 @@ export class TauriMessageBridge extends BaseMessageBridge {
             const msg = err instanceof Error ? err.message : String(err);
             this.postToVue({
                 type: 'saveNamedConfigError',
-                message: `Failed to write preset: ${msg}`,
+                message: t('tauri.preset.failed', { reason: msg }),
             });
             return;
         }

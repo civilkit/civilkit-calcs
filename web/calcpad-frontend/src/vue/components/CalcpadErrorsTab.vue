@@ -2,21 +2,21 @@
   <div class="errors-tab">
     <div class="errors-container p-3">
       <div v-if="errors.length === 0" class="no-errors">
-        No errors from the last render.
+        {{ tr('sidebar.errors.none', {}, 'No errors from the last render.') }}
       </div>
       <div v-else class="errors-list" @contextmenu.prevent="openContextMenu($event, null)">
         <div
           v-for="(err, i) in errors"
           :key="i"
           class="error-item"
-          :title="`Go to line ${err.sourceLine}`"
+          :title="tr('sidebar.goToLine', { n: err.sourceLine }, 'Go to line {n}')"
           @click="$emit('go-to-line', err.sourceLine)"
           @contextmenu.prevent.stop="openContextMenu($event, err)"
         >
           <span class="error-icon">✕</span>
           <span class="error-source">{{ err.source }}</span>
           <span class="error-message">{{ err.message }}</span>
-          <span class="error-location">Ln {{ err.sourceLine }}</span>
+          <span class="error-location">{{ tr('sidebar.errors.line', { n: err.sourceLine }, 'Ln {n}') }}</span>
         </div>
       </div>
     </div>
@@ -31,8 +31,8 @@
         v-if="contextMenu.error"
         class="calcpad-context-item"
         @click="onCopyError"
-      >Copy</button>
-      <button class="calcpad-context-item" @click="onCopyAllErrors">Copy All</button>
+      >{{ tr('app.block.copy', {}, 'Copy') }}</button>
+      <button class="calcpad-context-item" @click="onCopyAllErrors">{{ tr('sidebar.errors.copyAll', {}, 'Copy All') }}</button>
     </div>
   </div>
 </template>
@@ -41,6 +41,7 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import type { CalcpadError } from '../../types/api'
 import { writeClipboard } from '../services/clipboard'
+import { t as tr } from '../../i18n-hook'
 
 interface Props {
   errors?: CalcpadError[]

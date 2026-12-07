@@ -9,6 +9,7 @@
 // showSaveFilePicker and throw on cancel, as those do.
 
 import { invoke } from '@tauri-apps/api/core';
+import { t } from '../i18n';
 
 export function diskBaseName(path: string): string {
     return path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
@@ -63,11 +64,11 @@ interface PickerType { description?: string; accept?: Record<string, string[]> }
 type Filter = { name: string; extensions: string[] };
 
 function filtersOf(types: PickerType[] | undefined): Filter[] {
-    const filters = (types ?? []).map(t => ({
-        name: t.description ?? 'Files',
-        extensions: Object.values(t.accept ?? {}).flat().map(e => e.replace(/^\./, '')),
+    const filters = (types ?? []).map(ty => ({
+        name: ty.description ?? t('disk.filter.files'),
+        extensions: Object.values(ty.accept ?? {}).flat().map(e => e.replace(/^\./, '')),
     })).filter(f => f.extensions.length);
-    return filters.length ? [...filters, { name: 'All files', extensions: ['*'] }] : [];
+    return filters.length ? [...filters, { name: t('disk.filter.all'), extensions: ['*'] }] : [];
 }
 
 class Cancelled extends Error {

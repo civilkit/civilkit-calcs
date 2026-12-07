@@ -4,7 +4,7 @@
       <input
         v-model="searchTerm"
         type="text"
-        placeholder="Search items..."
+        :placeholder="tr('sidebar.insert.search', {}, 'Search items...')"
         class="search-input"
       />
     </div>
@@ -21,7 +21,7 @@
     <div v-if="symbolGroups.length > 0" class="symbols-palette">
       <div class="symbols-palette-header" @click="symbolsPaletteOpen = !symbolsPaletteOpen">
         <span class="symbols-palette-arrow" :class="{ open: symbolsPaletteOpen }">&#x25B6;</span>
-        <span class="symbols-palette-title">Symbol palette</span>
+        <span class="symbols-palette-title">{{ tr('sidebar.insert.symbolPalette', {}, 'Symbol palette') }}</span>
       </div>
       <div v-show="symbolsPaletteOpen" class="symbols-palette-body">
         <div v-for="group in symbolGroups" :key="group.name" class="symbol-group">
@@ -35,7 +35,7 @@
               :key="item.tag"
               class="symbol-btn"
               :class="{ 'raw-insert': isRaw(item) }"
-              :title="buildTooltip(item) + (isRaw(item) ? RAW_NOTE : '')"
+              :title="buildTooltip(item) + (isRaw(item) ? rawNote() : '')"
               @click="insertItem(item)"
             >
               {{ item.tag }}
@@ -46,16 +46,16 @@
     </div>
 
     <div class="image-insert-container">
-      <button @click="insertImage" class="image-insert-btn" title="Insert an image from file">
-        Insert image
+      <button @click="insertImage" class="image-insert-btn" :title="tr('sidebar.insert.imageTip', {}, 'Insert an image from file')">
+        {{ tr('sidebar.insert.image', {}, 'Insert image') }}
       </button>
     </div>
 
     <div v-if="searchTerm && filteredItems.length === 0" class="no-items">
-      No items found for "{{ searchTerm }}"
+      {{ tr('sidebar.insert.noMatch', { term: searchTerm }, 'No items found for "{term}"') }}
     </div>
     <div v-else-if="displayItems.length === 0" class="no-items">
-      No insert items available
+      {{ tr('sidebar.insert.noItems', {}, 'No insert items available') }}
     </div>
     <div v-else-if="searchTerm" class="search-results">
       <div
@@ -64,7 +64,7 @@
         @click="insertItem(item)"
         class="insert-item"
         :class="{ 'raw-insert': isRaw(item) }"
-        :title="buildTooltip(item) + (isRaw(item) ? RAW_NOTE : '')"
+        :title="buildTooltip(item) + (isRaw(item) ? rawNote() : '')"
       >
         <div class="item-display">{{ formatDisplayText(item) }}</div>
         <div v-if="formatSecondaryText(item)" class="item-description">
@@ -78,13 +78,13 @@
     <div v-else class="tree-view">
       <div class="tree-actions">
         <button @click="collapseAll" class="collapse-btn">
-          Collapse all
+          {{ tr('app.block.collapseAll', {}, 'Collapse all') }}
         </button>
       </div>
       <div id="tree-container" class="tree-container">
         <!-- Tree structure will be built here -->
         <div class="tree-placeholder">
-          Loading insert items...
+          {{ tr('sidebar.insert.loading', {}, 'Loading insert items...') }}
         </div>
       </div>
     </div>
@@ -96,6 +96,7 @@ import { ref, computed, watch, nextTick, inject } from 'vue'
 import type { Component } from 'vue'
 import type { InsertItem } from '../types'
 import { replaceParameterPlaceholders } from '../../text/snippet-insert'
+import { t as tr } from '../../i18n-hook'
 
 // Props
 interface Props {
@@ -117,7 +118,7 @@ const extensions = inject<{
   /** True when the item's text can only be inserted as raw Calcpad in that syntax (it is marked). */
   insertIsRaw?: (text: string) => boolean
 }>('calcpadExtensions', {})
-const RAW_NOTE = ' (inserts raw Calcpad with >> in a sheet)'
+const rawNote = (): string => ' ' + tr('sidebar.insert.rawNote', {}, '(inserts raw Calcpad with >> in a sheet)')
 const isRaw = (item: InsertItem): boolean =>
   !!extensions.sheetMode?.value && !!extensions.insertIsRaw?.(formatInsertText(item))
 
@@ -288,14 +289,14 @@ const buildTooltip = (item: InsertItem): string => {
 
   if (item.parameters && item.parameters.length > 0) {
     lines.push('')
-    lines.push('Parameters:')
+    lines.push(tr('sidebar.variables.parameters', {}, 'Parameters:'))
     for (const param of item.parameters) {
       let paramLine = '  ' + param.name
       const type = param.typeDescription ?? (param.type && param.type !== 'Any' ? param.type : undefined)
       if (type) paramLine += ' (' + type + ')'
       if (param.description) paramLine += ' - ' + param.description
-      if (param.isVariadic) paramLine += ' [variadic]'
-      else if (param.isOptional) paramLine += ' [optional]'
+      if (param.isVariadic) paramLine += ' ' + tr('sidebar.insert.variadic', {}, '[variadic]')
+      else if (param.isOptional) paramLine += ' ' + tr('sidebar.insert.optional', {}, '[optional]')
       lines.push(paramLine)
     }
   }
@@ -304,23 +305,23 @@ const buildTooltip = (item: InsertItem): string => {
     ?? (item.returnType && item.returnType !== 'Any' ? item.returnType : undefined)
   if (returnLabel) {
     lines.push('')
-    lines.push('Returns: ' + returnLabel)
+    lines.push(tr('sidebar.variables.returns', { type: returnLabel }, 'Returns: {type}'))
   }
 
   if (item.isElementWise) {
     lines.push('')
-    lines.push('Accepts a scalar, vector, or matrix - applied element-wise, returning the same shape.')
+    lines.push(tr('sidebar.insert.elementWise', {}, 'Accepts a scalar, vector, or matrix - applied element-wise, returning the same shape.'))
   }
 
   if (item.example) {
     lines.push('')
-    lines.push('Example:')
+    lines.push(tr('sidebar.insert.example', {}, 'Example:'))
     lines.push('  ' + item.example.replace(/\n/g, '\n  '))
   }
 
   if (item.quickType) {
     lines.push('')
-    lines.push('Quick type: ~' + item.quickType)
+    lines.push(tr('sidebar.insert.quickType', { text: item.quickType }, 'Quick type: ~{text}'))
   }
 
   return lines.join('\n')
@@ -350,7 +351,10 @@ const buildTreeStructure = () => {
   treeContainer.innerHTML = ''
 
   if (props.insertItems.length === 0) {
-    treeContainer.innerHTML = '<div class="tree-placeholder">No insert data available</div>'
+    const empty = document.createElement('div')
+    empty.className = 'tree-placeholder'
+    empty.textContent = tr('sidebar.insert.noData', {}, 'No insert data available')
+    treeContainer.appendChild(empty)
     return
   }
 
@@ -428,7 +432,7 @@ const createTreeItem = (item: InsertItem) => {
   if (raw) button.classList.add('raw-insert')
 
   // Use description for tooltip with parameter breakdown
-  button.title = buildTooltip(item) + (raw ? RAW_NOTE : '')
+  button.title = buildTooltip(item) + (raw ? rawNote() : '')
 
   // Use insert (or label) as display text with § replaced by param names
   button.textContent = formatDisplayText(item)

@@ -1,30 +1,30 @@
 <template>
   <div class="files-tab">
     <div v-if="!openedFolder" class="files-empty">
-      <p class="files-empty-message">No folder open.</p>
-      <button class="files-open-btn" @click="$emit('open-folder-request')">Open Folder</button>
+      <p class="files-empty-message">{{ tr('sidebar.files.noFolder', {}, 'No folder open.') }}</p>
+      <button class="files-open-btn" @click="$emit('open-folder-request')">{{ tr('sidebar.files.openFolder', {}, 'Open Folder') }}</button>
     </div>
     <template v-else>
       <div class="files-header">
-        <button class="files-icon-btn files-close-btn" @click="$emit('close-folder')" title="Close Folder">
+        <button class="files-icon-btn files-close-btn" @click="$emit('close-folder')" :title="tr('sidebar.files.closeFolder', {}, 'Close Folder')">
           <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M8 8.707l3.646 3.647.708-.707L8.707 8l3.647-3.646-.707-.708L8 7.293 4.354 3.646l-.707.708L7.293 8l-3.647 3.646.708.708L8 8.707z"/></svg>
         </button>
         <span class="files-folder-name" :title="openedFolder">{{ folderBasename }}</span>
         <div class="files-header-actions">
-          <button class="files-icon-btn" @click="onRefresh" title="Refresh">
+          <button class="files-icon-btn" @click="onRefresh" :title="tr('sidebar.refresh', {}, 'Refresh')">
             <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M13.65 2.35A7 7 0 1 0 15 8h-1.5a5.5 5.5 0 1 1-1.6-4.9L9.5 5.5H15V0l-1.35 2.35z"/></svg>
           </button>
-          <button class="files-icon-btn" @click="collapseAll" title="Collapse All">
+          <button class="files-icon-btn" @click="collapseAll" :title="tr('sidebar.files.collapseAll', {}, 'Collapse All')">
             <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M4 9h11v1H4z"/></svg>
           </button>
-          <button class="files-change-btn" @click="$emit('open-folder-request')" title="Open a different folder">
-            Change Folder
+          <button class="files-change-btn" @click="$emit('open-folder-request')" :title="tr('sidebar.files.changeFolderTip', {}, 'Open a different folder')">
+            {{ tr('sidebar.files.changeFolder', {}, 'Change Folder') }}
           </button>
         </div>
       </div>
       <label class="files-show-all">
         <input type="checkbox" v-model="showAll" />
-        <span>Show all files</span>
+        <span>{{ tr('sidebar.files.showAll', {}, 'Show all files') }}</span>
       </label>
       <div class="file-tree" @contextmenu.prevent>
         <FileTreeNode
@@ -50,13 +50,13 @@
       @click.stop
     >
       <button class="calcpad-context-item" @click="onOpenContainingFolder">
-        Open Containing Folder
+        {{ tr('sidebar.files.openContaining', {}, 'Open Containing Folder') }}
       </button>
       <button class="calcpad-context-item" @click="onCopyFullPath">
-        Copy Full Path
+        {{ tr('sidebar.files.copyFullPath', {}, 'Copy Full Path') }}
       </button>
       <button class="calcpad-context-item" @click="onCopyRelativePath">
-        Copy Relative Path
+        {{ tr('sidebar.files.copyRelativePath', {}, 'Copy Relative Path') }}
       </button>
     </div>
   </div>
@@ -68,6 +68,7 @@ import type { FileNode } from '../types'
 import FileTreeNode from './FileTreeNode.vue'
 import type { ContextMenuPayload } from './FileTreeNode.vue'
 import { writeClipboard } from '../services/clipboard'
+import { t as tr } from '../../i18n-hook'
 
 interface Props {
   openedFolder: string | null

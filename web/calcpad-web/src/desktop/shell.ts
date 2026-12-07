@@ -8,6 +8,7 @@
 //   files to open    paths given on the command line or by the system (file association) open as tabs
 
 import { invoke } from '@tauri-apps/api/core';
+import { t } from '../i18n';
 import { saveDownload } from './disk';
 
 const EXTERNAL = /^(https?|mailto):/i;
@@ -43,7 +44,7 @@ function interceptDownloads(): void {
             try {
                 await saveDownload(name, blob ?? await (await fetch(href)).blob());
             } catch (e) {
-                await reportError(`Could not save ${name}: ${e instanceof Error ? e.message : String(e)}`);
+                await reportError(t('shell.saveFailed', { name, reason: e instanceof Error ? e.message : String(e) }));
             }
         })();
         return true;
@@ -85,8 +86,8 @@ async function guardClose(isDirty: () => boolean): Promise<void> {
     await getCurrentWindow().onCloseRequested(async (e) => {
         if (!isDirty()) return;
         const { ask } = await import('@tauri-apps/plugin-dialog');
-        const discard = await ask('There are unsaved changes. Close CivilKit Calcs and lose them?', {
-            title: 'Unsaved changes', kind: 'warning', okLabel: 'Close without saving', cancelLabel: 'Cancel',
+        const discard = await ask(t('shell.unsaved.text'), {
+            title: t('shell.unsaved.title'), kind: 'warning', okLabel: t('shell.unsaved.close'), cancelLabel: t('shell.unsaved.cancel'),
         });
         if (!discard) e.preventDefault();
     });

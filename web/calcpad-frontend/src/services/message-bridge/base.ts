@@ -1,4 +1,5 @@
 import { CalcpadApiClient } from '../../api/client';
+import { t as tr } from '../../i18n-hook';
 import { CalcpadSnippetService } from '../snippets';
 import { CalcpadDefinitionsService } from '../definitions';
 import { parseHeadings } from '../headings';
@@ -747,16 +748,16 @@ export abstract class BaseMessageBridge {
 
         const canSaveRelative = this.canSaveImageRelativeToDocument();
         const options: QuickPickOption<ImageStorageMode>[] = [
-            { label: 'Embed as Base64', detail: 'Inline the image data directly in the document', value: 'base64' },
+            { label: tr('bridge.image.base64', undefined, 'Embed as Base64'), detail: tr('bridge.image.base64Detail', undefined, 'Inline the image data directly in the document'), value: 'base64' },
         ];
         if (canSaveRelative) {
-            options.push({ label: 'Save to ./images/ folder', detail: 'Copy the image into an images subfolder beside this document', value: 'imagesFolder' });
+            options.push({ label: tr('bridge.image.folder', undefined, 'Save to ./images/ folder'), detail: tr('bridge.image.folderDetail', undefined, 'Copy the image into an images subfolder beside this document'), value: 'imagesFolder' });
         }
-        options.push({ label: 'Save to custom path…', detail: 'Choose where to save the image file', value: 'customPath' });
+        options.push({ label: tr('bridge.image.custom', undefined, 'Save to custom path…'), detail: tr('bridge.image.customDetail', undefined, 'Choose where to save the image file'), value: 'customPath' });
 
         const mode = await this.quickPick<ImageStorageMode>({
-            title: 'Insert Image',
-            placeholder: 'How should the image be stored?',
+            title: tr('bridge.image.title', undefined, 'Insert Image'),
+            placeholder: tr('bridge.image.how', undefined, 'How should the image be stored?'),
             options,
         });
         if (!mode) return null;
@@ -764,13 +765,13 @@ export abstract class BaseMessageBridge {
         if (mode === 'base64' && image.data.length > BASE64_WARN_BYTES) {
             const sizeKB = Math.round(image.data.length / 1024);
             const fallback: ImageStorageMode = canSaveRelative ? 'imagesFolder' : 'customPath';
-            const saveLabel = canSaveRelative ? 'Save to ./images/ folder instead' : 'Save to a file instead';
+            const saveLabel = canSaveRelative ? tr('bridge.image.folderInstead', undefined, 'Save to ./images/ folder instead') : tr('bridge.image.fileInstead', undefined, 'Save to a file instead');
             const choice = await this.quickPick<'embed' | 'save'>({
-                title: 'Large image',
-                placeholder: `This image is ${sizeKB} KB - embedding it inflates the document and slows processing.`,
+                title: tr('bridge.image.largeTitle', undefined, 'Large image'),
+                placeholder: tr('bridge.image.large', { size: sizeKB }, 'This image is {size} KB - embedding it inflates the document and slows processing.'),
                 options: [
                     { label: saveLabel, value: 'save' },
-                    { label: 'Embed anyway', value: 'embed' },
+                    { label: tr('bridge.image.embedAnyway', undefined, 'Embed anyway'), value: 'embed' },
                 ],
             });
             if (!choice) return null;
@@ -828,7 +829,7 @@ export abstract class BaseMessageBridge {
         const { sourceFilePath } = await this.buildFileContext(content);
         const bundled = await this.apiClient.bundlePortable(content, sourceFilePath);
         if (bundled.content == null) {
-            await this.onExportError(`This worksheet cannot be compiled:\n${bundled.errors.join('\n')}`);
+            await this.onExportError(tr('bridge.compile.failed', { details: bundled.errors.join('\n') }, 'This worksheet cannot be compiled:\n{details}'));
             return null;
         }
         // Embedding the images can refuse the whole export, the same way the server refuses
@@ -839,7 +840,7 @@ export abstract class BaseMessageBridge {
             compiled = await this.buildCompiledSource(bundled.content);
         } catch (error) {
             await this.onExportError(
-                `This worksheet cannot be compiled:\n${error instanceof Error ? error.message : String(error)}`);
+                tr('bridge.compile.failed', { details: error instanceof Error ? error.message : String(error) }, 'This worksheet cannot be compiled:\n{details}'));
             return null;
         }
         const bytes = await this.apiClient.encodeCpdz(compiled);
@@ -849,7 +850,7 @@ export abstract class BaseMessageBridge {
             data: bytes,
             mime: COMPILED_MIME,
             extensions: ['cpdz'],
-            dialogTitle: 'Save Compiled Worksheet',
+            dialogTitle: tr('bridge.compile.title', undefined, 'Save Compiled Worksheet'),
         });
     }
 
@@ -865,7 +866,7 @@ export abstract class BaseMessageBridge {
         const packaged = await this.apiClient.packagePortable(content, sourceFilePath);
         if (!packaged.zip) {
             await this.onExportError(
-                `This worksheet cannot be packaged:\n${packaged.errors.join('\n')}`);
+                tr('bridge.package.failed', { details: packaged.errors.join('\n') }, 'This worksheet cannot be packaged:\n{details}'));
             return null;
         }
         return this.saveExportedFile({
@@ -873,7 +874,7 @@ export abstract class BaseMessageBridge {
             data: packaged.zip,
             mime: 'application/zip',
             extensions: ['zip'],
-            dialogTitle: 'Export Portable Package',
+            dialogTitle: tr('bridge.package.title', undefined, 'Export Portable Package'),
         });
     }
 
@@ -912,7 +913,7 @@ export abstract class BaseMessageBridge {
             content, buildApiSettings(this.settings), 'html', true, sourceFilePath, undefined,
             this.uiOptionsFor('report'), true, { write: true });
         if (result == null || result instanceof ArrayBuffer) {
-            await this.onExportError('The document could not be run, so nothing was written.');
+            await this.onExportError(tr('bridge.write.failed', undefined, 'The document could not be run, so nothing was written.'));
             return;
         }
         const errors = result.errors ?? [];
@@ -921,8 +922,10 @@ export abstract class BaseMessageBridge {
             type: 'writeFilesResult',
             ok: errors.length === 0,
             message: errors.length === 0
-                ? 'Data written successfully'
-                : `Ran with ${errors.length} error${errors.length === 1 ? '' : 's'} - some output may be missing.`,
+                ? tr('bridge.write.ok', undefined, 'Data written successfully')
+                : (errors.length === 1
+                    ? tr('bridge.write.error', undefined, 'Ran with 1 error - some output may be missing.')
+                    : tr('bridge.write.errors', { count: errors.length }, 'Ran with {count} errors - some output may be missing.')),
         });
     }
 
@@ -958,7 +961,7 @@ export abstract class BaseMessageBridge {
             data: plot.bytes,
             mime: plot.mime,
             extensions: [plot.ext],
-            dialogTitle: 'Save Plot',
+            dialogTitle: tr('bridge.plot.title', undefined, 'Save Plot'),
         });
     }
 
@@ -975,7 +978,7 @@ export abstract class BaseMessageBridge {
             data: zipBytes,
             mime: 'application/zip',
             extensions: ['zip'],
-            dialogTitle: 'Save Plots ZIP',
+            dialogTitle: tr('bridge.plot.zipTitle', undefined, 'Save Plots ZIP'),
         });
     }
 

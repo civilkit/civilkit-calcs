@@ -1,4 +1,5 @@
 import type { ILogger } from '../types/interfaces';
+import { t as tr } from '../i18n-hook';
 import type {
     LintRequest,
     LintResponse,
@@ -31,7 +32,7 @@ export const API_TOKEN_HEADER = 'X-Calcpad-Token';
 const BASE_URL_WAIT_MS = 30_000;
 
 /** What the endpoints that report to the user directly say when no server ever arrived. */
-const NO_SERVER_ERROR = 'No CalcpadCE server is available.';
+const noServerError = (): string => tr('api.noServer', undefined, 'No CalcpadCE server is available.');
 
 /** Mirrors the backend's own loopback test (`Program.IsLoopbackHost`). */
 function isLoopbackUrl(url: string): boolean {
@@ -228,7 +229,7 @@ export class CalcpadApiClient {
         return (async () => {
             try {
                 const url = await this.resolveUrl('/api/calcpad/portable/bundle', 'BundlePortable');
-                if (url === null) return { errors: [NO_SERVER_ERROR] };
+                if (url === null) return { errors: [noServerError()] };
                 const response = await fetch(url, {
                     method: 'POST',
                     headers: this.jsonHeaders(),
@@ -243,7 +244,7 @@ export class CalcpadApiClient {
                 return {
                     errors: Array.isArray(messages) && messages.length
                         ? messages.map(String)
-                        : [body?.message ?? body?.error ?? `The server returned ${response.status}`],
+                        : [body?.message ?? body?.error ?? tr('api.serverReturned', { status: response.status }, 'The server returned {status}')],
                 };
             } catch (error) {
                 this.logError('BundlePortable', error);
@@ -265,7 +266,7 @@ export class CalcpadApiClient {
         return (async () => {
             try {
                 const url = await this.resolveUrl('/api/calcpad/portable/package', 'PackagePortable');
-                if (url === null) return { bundled: [], errors: [NO_SERVER_ERROR] };
+                if (url === null) return { bundled: [], errors: [noServerError()] };
                 const response = await fetch(url, {
                     method: 'POST',
                     headers: this.jsonHeaders(),
@@ -287,7 +288,7 @@ export class CalcpadApiClient {
                     bundled: [],
                     errors: Array.isArray(messages) && messages.length
                         ? messages.map(String)
-                        : [body?.message ?? body?.error ?? `The server returned ${response.status}`],
+                        : [body?.message ?? body?.error ?? tr('api.serverReturned', { status: response.status }, 'The server returned {status}')],
                 };
             } catch (error) {
                 this.logError('PackagePortable', error);
