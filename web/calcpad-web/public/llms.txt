@@ -50,6 +50,7 @@ The whole guide in one file: https://civilkit.io/calcs/llms-full.txt
 
 - [Plots](https://civilkit.io/calcs/guide/plots): There are three ways to draw: the plot line of the sheet format, the Calcpad $Plot and $Map commands, and Python blocks, which are covered in Python blocks.
 - [Python blocks](https://civilkit.io/calcs/guide/python): A sheet can hold small Python programs.
+- [MATLAB code in a sheet](https://civilkit.io/calcs/guide/matlab): A worksheet can hold MATLAB-language code.
 - [Interactive panels](https://civilkit.io/calcs/guide/python-panels): An interactive panel is a set of controls drawn above a chart, a table or a line of text, all made by one Python block.
 
 ## Tools
@@ -111,6 +112,8 @@ All of them, grouped by purpose: [Calculators and guides](https://civilkit.io/ca
 - [Gable frame thrust: pinned vs rigid ridge](https://civilkit.io/calcs/learn/gable-frame-thrust-calculator/): Horizontal thrust of a symmetric pitched roof frame for a pinned ridge and a rigid ridge, and why the common shortcut overstates it.
 - [Free Mathcad alternative that runs in your browser](https://civilkit.io/calcs/learn/mathcad-alternative/): A free, open source engineering calculation sheet for the browser: real units, plots, Word and Excel export, offline use, and a Mathcad worksheet importer.
 - [Open .xmcd and .mcdx files without Mathcad, free](https://civilkit.io/calcs/learn/mathcad-worksheet-converter/): Open Mathcad .xmcd and .mcdx worksheets without Mathcad: they convert to a live calculation sheet in your browser, and nothing is uploaded.
+- [A MATLAB-compatible option for engineering calculations](https://civilkit.io/calcs/learn/matlab-alternative-for-engineers/): Where a browser calculation sheet that runs MATLAB-language code fits next to MATLAB or Octave, what it covers, what it does not, and when to keep MATLAB.
+- [Work on MATLAB homework in a browser and hand in .m files](https://civilkit.io/calcs/learn/matlab-homework-and-m-files/): Write and test MATLAB-language code in a browser, then save a folder of .m files, data and a report that runs in MATLAB or Octave for a submission.
 - [Pad footing bearing pressure calculator](https://civilkit.io/calcs/learn/pad-footing-bearing-pressure-calculator/): Free pad footing calculator: bearing pressure under a column load and moment, eccentricity, uplift and the check against an allowable soil pressure.
 - [PID controller design and tuning calculator](https://civilkit.io/calcs/learn/pid-controller-design-calculator/): Design a PID controller for a DC motor: closed-loop polynomial, Routh-Hurwitz stability check, poles and step response, with the gains as sliders.
 - [Pipe flow calculator: Darcy-Weisbach head loss](https://civilkit.io/calcs/learn/pipe-flow-darcy-weisbach-calculator/): Free pipe friction loss calculator: velocity, Reynolds number, friction factor, Darcy-Weisbach head loss, pump head and power for water in a full pipe.
@@ -119,6 +122,7 @@ All of them, grouped by purpose: [Calculators and guides](https://civilkit.io/ca
 - [Retaining wall stability calculator](https://civilkit.io/calcs/learn/retaining-wall-stability-calculator/): Free retaining wall calculator: active earth thrust, overturning and sliding safety factors and base pressure for a cantilever wall, with units.
 - [Robot arm kinematics calculator, three joints](https://civilkit.io/calcs/learn/robot-arm-kinematics-calculator/): Worked example of forward and inverse kinematics for a three-joint planar robot arm: Jacobian, singularities, workspace and damped least squares, with units.
 - [RSA encryption worked example, step by step](https://civilkit.io/calcs/learn/rsa-encryption-worked-example/): RSA step by step with a small key: primes, totient, private exponent, exact big integers, encrypt, decrypt, sign and break it. A teaching example, not secure.
+- [Run MATLAB code online, free, in your browser](https://civilkit.io/calcs/learn/run-matlab-code-online/): Run MATLAB-language code in a browser tab with plots, open .m files, and keep your data files with the worksheet. No install, no upload, no licence.
 - [Principal axes of an unsymmetric section, calculated](https://civilkit.io/calcs/learn/section-principal-axes-calculator/): Strong and weak axes of an unsymmetric cross-section from the second moments of area by eigenvalues, checked against the closed-form result.
 - [Shear frame natural frequencies and mode shapes](https://civilkit.io/calcs/learn/shear-frame-natural-frequencies/): Natural frequencies and mode shapes of a two storey shear frame from the generalised eigenvalue problem K phi = w^2 M phi, worked with units.
 - [Simply supported beam calculator with units](https://civilkit.io/calcs/learn/simply-supported-beam-calculator/): Free beam calculator: moment, shear, bending stress and deflection of a simply supported I-beam under a uniform load, with a moment diagram. Opens as a form.

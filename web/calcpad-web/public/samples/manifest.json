@@ -10,7 +10,8 @@
   "Soil mechanics",
   "Sections",
   "Maths and plotting",
-  "Python"
+  "Python",
+  "MATLAB"
  ],
  "samples": [
   {
@@ -2167,6 +2168,96 @@
    "scripts": false,
    "read": false,
    "python": true,
+   "assets": []
+  },
+  {
+   "id": "matlab-simply-supported-beam",
+   "title": "Beam Moment and Deflection from a MATLAB Block",
+   "group": "MATLAB",
+   "folder": "MATLAB",
+   "file": "samples/MATLAB/Simply supported beam in MATLAB.cpd",
+   "upstream": "own/MATLAB/Simply supported beam in MATLAB.cpd",
+   "description": "A uniformly loaded simply supported beam computed on a grid of points in a #matlab block (moment, deflection, maxima printed with fprintf and exported), followed by Calcpad lines that check the exported values against the closed-form formulas.",
+   "codes": [],
+   "ui": false,
+   "scripts": false,
+   "read": false,
+   "matlab": true,
+   "assets": []
+  },
+  {
+   "id": "matlab-frame-modes",
+   "title": "Frame Natural Frequencies from a MATLAB Eigenproblem",
+   "group": "MATLAB",
+   "folder": "MATLAB",
+   "file": "samples/MATLAB/Frame modes from an eigenproblem in MATLAB.cpd",
+   "upstream": "own/MATLAB/Frame modes from an eigenproblem in MATLAB.cpd",
+   "description": "Mass and stiffness matrices of a three-storey shear frame, the eigenproblem solved in a #matlab block, modes sorted and scaled, and the frequencies exported as a vector that Calcpad lines turn into periods.",
+   "codes": [],
+   "ui": false,
+   "scripts": false,
+   "read": false,
+   "matlab": true,
+   "assets": []
+  },
+  {
+   "id": "matlab-roots-ode",
+   "title": "Roots, Integrals and a Damped Oscillator in MATLAB",
+   "group": "MATLAB",
+   "folder": "MATLAB",
+   "file": "samples/MATLAB/Roots, integrals and a damped oscillator in MATLAB.cpd",
+   "upstream": "own/MATLAB/Roots, integrals and a damped oscillator in MATLAB.cpd",
+   "description": "fzero, integral and ode45 in a #matlab block: a cubic root, a Gaussian integral and the free decay of a damped single degree of freedom oscillator, with three values exported.",
+   "codes": [],
+   "ui": false,
+   "scripts": false,
+   "read": false,
+   "matlab": true,
+   "assets": []
+  },
+  {
+   "id": "matlab-symbolic-beam",
+   "title": "Beam Equations Integrated Symbolically in MATLAB",
+   "group": "MATLAB",
+   "folder": "MATLAB",
+   "file": "samples/MATLAB/Beam equations with symbolic maths in MATLAB.cpd",
+   "upstream": "own/MATLAB/Beam equations with symbolic maths in MATLAB.cpd",
+   "description": "Shear, moment, slope and deflection of a uniformly loaded beam by repeated symbolic integration (syms and int) in a #matlab block, with a numeric check in Calcpad.",
+   "codes": [],
+   "ui": false,
+   "scripts": false,
+   "read": false,
+   "matlab": true,
+   "assets": []
+  },
+  {
+   "id": "matlab-beam-diagrams",
+   "title": "Shear and Moment Diagrams Plotted in MATLAB",
+   "group": "MATLAB",
+   "folder": "MATLAB",
+   "file": "samples/MATLAB/Beam diagrams plotted in MATLAB.cpd",
+   "upstream": "own/MATLAB/Beam diagrams plotted in MATLAB.cpd",
+   "description": "Shear force and bending moment of a simply supported beam drawn in a #matlab block with subplot, plot, yline, titles and labels, and a bar chart of the support reactions in a second figure; the figures appear inline and the maximum moment is exported to Calcpad.",
+   "codes": [],
+   "ui": false,
+   "scripts": false,
+   "read": false,
+   "matlab": true,
+   "assets": []
+  },
+  {
+   "id": "matlab-plate-surface",
+   "title": "Plate Deflection Surface, Contours and Image in MATLAB",
+   "group": "MATLAB",
+   "folder": "MATLAB",
+   "file": "samples/MATLAB/Plate deflection surface in MATLAB.cpd",
+   "upstream": "own/MATLAB/Plate deflection surface in MATLAB.cpd",
+   "description": "The deflection of a simply supported plate drawn in a #matlab block as a 3-D surface (surf), contour lines, an image (imagesc) and a helix (plot3). The 3-D charts are interactive and print as pictures; the centre deflection is exported to Calcpad.",
+   "codes": [],
+   "ui": false,
+   "scripts": false,
+   "read": false,
+   "matlab": true,
    "assets": []
   }
  ]

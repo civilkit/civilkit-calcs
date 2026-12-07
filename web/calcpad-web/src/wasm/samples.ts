@@ -27,6 +27,8 @@ export interface Sample {
     read: boolean;
     /** The worksheet has `#python` blocks: its preview shows the source and does not run them. */
     python?: boolean;
+    /** The worksheet has `#matlab` blocks (VITE_MATLAB=1 builds). */
+    matlab?: boolean;
     assets: SampleAsset[];
 }
 interface Manifest { groups: string[]; samples: Sample[] }
@@ -232,7 +234,7 @@ export class SamplesBrowser {
                 d.textContent = s.description;
                 const tags = document.createElement('div');
                 tags.className = 'cprs-s-tags';
-                for (const tag of [...s.codes.filter((c) => /-|^[A-Z]+ \d+$/.test(c) && !/^EN \d{4}$/.test(c)), ...(s.ui ? ['input form'] : []), ...(s.scripts ? ['scripts'] : []), ...(s.read ? ['#read'] : []), ...(s.python ? ['python'] : [])]) {
+                for (const tag of [...s.codes.filter((c) => /-|^[A-Z]+ \d+$/.test(c) && !/^EN \d{4}$/.test(c)), ...(s.ui ? ['input form'] : []), ...(s.scripts ? ['scripts'] : []), ...(s.read ? ['#read'] : []), ...(s.python ? ['python'] : []), ...(s.matlab ? ['matlab'] : [])]) {
                     const span = document.createElement('span');
                     span.textContent = tag;
                     tags.appendChild(span);

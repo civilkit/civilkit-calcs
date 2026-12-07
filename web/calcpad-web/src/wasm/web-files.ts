@@ -21,6 +21,9 @@ import { replaceCStyleOperators } from './c-style';
 import { isSheetText, withMarker } from './sheet';
 import { newSheet } from './sheet-ui';
 import type { FileLibrary } from './library';
+import { hasMatlabBlock, isFunctionFile, MATLAB_ENABLED } from './matlab-blocks';
+import { buildMatlabProject } from './matlab-export';
+import { buildCpz, readCpz } from './cpz';
 import { dbRequest, libraryPath, STORE_HANDLES } from './library';
 import { hostMode } from '../host/flag';
 import type { EngineFile } from './transport';
@@ -61,7 +64,8 @@ export interface WebFilesOptions {
 const RECENT_KEY = 'calcpad-rs-recent-files';
 const MAX_RECENT = 10;
 const WORKSHEET_EXT = /\.(cpd|sheet)$/i;
-const ACCEPT_ALL = '.cpd,.sheet,.txt,.csv,.xlsx,.xlsm,.xmcd,.mcdx';
+const ACCEPT_ALL = `.cpd,.cpz,.sheet,.txt,.csv,.xlsx,.xlsm,.xmcd,.mcdx${MATLAB_ENABLED ? ',.m' : ''}`;
+const MATLAB_FILE = /\.m$/i;
 const IMPORT_EXT = /\.(xmcd|mcdx)$/i;
 
 type Handle = FileSystemFileHandle | disk.DiskHandle;
@@ -265,7 +269,7 @@ export class WebFiles {
                     multiple: true,
                     types: [{
                         description: 'Calcpad worksheets and data',
-                        accept: { 'text/plain': ['.cpd', '.sheet', '.txt', '.csv'], 'application/vnd.ms-excel': ['.xlsx', '.xlsm'], 'application/xml': ['.xmcd', '.mcdx'] },
+                        accept: { 'text/plain': ['.cpd', '.sheet', '.txt', '.csv'], 'application/vnd.ms-excel': ['.xlsx', '.xlsm'], 'application/xml': ['.xmcd', '.mcdx'], ...(MATLAB_ENABLED ? { 'text/x-matlab': ['.m'] } : {}) },
                     }],
                 });
             } catch {
@@ -277,6 +281,37 @@ export class WebFiles {
         }
     }
 
+    /** File > Save as MATLAB project: a zip with the worksheet's MATLAB code, its function and data files and the calculated report. */
+    async saveMatlabProject(): Promise<void> {
+        const tabs = this.o.tabs();
+        const tab = tabs.activeTab;
+        const text = tabs.activeModel?.getValue() ?? '';
+        if (!tab || !hasMatlabBlock(text)) { this.o.log('info', 'This worksheet has no #matlab block to save as a MATLAB project.'); return; }
+        let reportHtml: string | undefined;
+        try {
+            const res = await fetch(`${window.location.origin}/api/calcpad/convert`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content: text, extraFiles: {}, sourceFilePath: tab.filePath ?? '/worksheet.cpd', includeLineAnchors: false }),
+            });
+            if (res.ok) reportHtml = await res.text();
+        } catch { /* the zip is made without the report */ }
+        const { name, zip } = buildMatlabProject({ title: /^untitled/i.test(tab.title || '') ? (/^"\s*(.+)$/m.exec(text)?.[1] ?? tab.title) : (tab.title || 'worksheet'), worksheet: text, library: this.o.library, reportHtml });
+        download(`${name}.zip`, zip as BlobPart, 'application/zip');
+        this.o.log('info', `Saved ${name}.zip: the MATLAB code, its function files and the report.`);
+    }
+
+    /** File > Save with its files (.cpz): the worksheet and the library files it uses, in one zip that opens here again. */
+    async saveBundle(): Promise<void> {
+        const tabs = this.o.tabs();
+        const tab = tabs.activeTab;
+        const text = tabs.activeModel?.getValue() ?? '';
+        if (!tab) return;
+        const title = /^untitled/i.test(tab.title || '') ? (/^"\s*(.+)$/m.exec(text)?.[1] ?? tab.title ?? 'worksheet') : (tab.title || 'worksheet');
+        const { name, zip } = buildCpz({ title, worksheet: text, sheet: /\.sheet$/i.test(tab.filePath ?? '') || isSheetText(text), library: this.o.library });
+        download(`${name}.cpz`, zip as BlobPart, 'application/zip');
+        this.o.log('info', `Saved ${name}.cpz: the worksheet and the files it uses. Open it here to get them all back.`);
+    }
+
     async addToLibrary(): Promise<void> {
         const files = await pickWithInput('', true);
         for (const f of files) await this.o.library.put(f.name, new Uint8Array(await f.arrayBuffer()));
@@ -286,6 +321,32 @@ export class WebFiles {
     /** Worksheets open in the editor; every file goes into the library. */
     async openFiles(items: { file: File; handle?: Handle }[]): Promise<void> {
         for (const { file, handle } of items) {
+            if (/\.cpz$/i.test(file.name)) {
+                try {
+                    const b = await readCpz(new Uint8Array(await file.arrayBuffer()));
+                    for (const f of b.files) await this.o.library.put(libraryPath(f.path), f.data);
+                    this.openTab(libraryPath(b.main), b.text);
+                    this.o.log('info', `${file.name} opened: ${b.main}${b.files.length ? ` and ${b.files.length} file${b.files.length > 1 ? 's' : ''} in the library` : ''}.`);
+                } catch (e) {
+                    this.o.log('error', `${file.name} could not be opened: ${e instanceof Error ? e.message : String(e)}`);
+                }
+                continue;
+            }
+            if (MATLAB_ENABLED && MATLAB_FILE.test(file.name) && isFunctionFile(new TextDecoder().decode(await file.arrayBuffer()))) {
+                // A function file is kept for the #matlab blocks that call it (matlab-blocks.ts withHelpers); it is not a worksheet.
+                await this.o.library.put(libraryPath(file.name), new Uint8Array(await file.arrayBuffer()));
+                this.o.log('info', `${file.name} is a function file: it is in the library, and a #matlab block that calls ${file.name.replace(MATLAB_FILE, '')} uses it.`);
+                continue;
+            }
+            if (MATLAB_ENABLED && MATLAB_FILE.test(file.name)) {
+                // A plain MATLAB script opens as a worksheet that holds it in a #matlab block (matlab-blocks.ts); a `% export:` line
+                // names what the worksheet below the block should receive.
+                const code = new TextDecoder().decode(await file.arrayBuffer()).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+                const path = libraryPath(file.name.replace(MATLAB_FILE, '.cpd'));
+                this.openTab(path, `"${file.name}\n#matlab\n${code}\n% export:\n#end matlab\n`);
+                this.o.log('info', `${file.name} opened as a worksheet with a #matlab block. Name the variables to hand to Calcpad on the % export: line.`);
+                continue;
+            }
             if (this.o.importer && IMPORT_EXT.test(file.name)) {
                 await this.o.importer.importFile(file);
                 continue;
@@ -301,6 +362,16 @@ export class WebFiles {
                 this.o.log('info', `${file.name} is in the library, for #read or #include.`);
             }
         }
+    }
+
+    /** A MATLAB file of the library opens in the editor as it is (no Calcpad operator shortcuts), and saves back to the library. */
+    openMatlabFile(path: string): void {
+        const text = this.o.library.text(path);
+        if (text === undefined) return;
+        const tabs = this.o.tabs();
+        const existing = tabs.findByPath(path);
+        if (existing) { tabs.activate(existing.id); return; }
+        tabs.openFile(path, text);
     }
 
     private openTab(path: string, content: string): void {
@@ -491,6 +562,8 @@ body{display:flex;flex-direction:column}
         if (this.o.openSamples) item('Samples...', () => this.o.openSamples!());
         item('Save', () => void this.save(), `${mod}+S`);
         item('Save as...', () => void this.save(true), `${mod}+Shift+S`);
+        item('Save with its files (.cpz)...', () => void this.saveBundle());
+        if (MATLAB_ENABLED) item('Save as MATLAB project (.zip)...', () => void this.saveMatlabProject());
         menu.appendChild(document.createElement('hr'));
         head('Recent');
         const recent = readRecent();
@@ -508,10 +581,12 @@ body{display:flex;flex-direction:column}
             const row = document.createElement('div');
             row.className = 'cprs-row';
             menu.appendChild(row);
+            const isM = MATLAB_ENABLED && MATLAB_FILE.test(f.name);
             const open = item(f.path.slice(1), () => {
-                if (WORKSHEET_EXT.test(f.name)) this.openTab(f.path, new TextDecoder().decode(f.data));
+                if (isM) this.openMatlabFile(f.path);
+                else if (WORKSHEET_EXT.test(f.name)) this.openTab(f.path, new TextDecoder().decode(f.data));
                 else download(f.name, f.data as BlobPart);
-            }, WORKSHEET_EXT.test(f.name) ? 'open' : 'download');
+            }, isM || WORKSHEET_EXT.test(f.name) ? 'open' : 'download');
             const x = document.createElement('button');
             x.className = 'cprs-x';
             x.title = `Remove ${f.name} from the library`;

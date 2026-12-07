@@ -43,7 +43,10 @@ const FORBIDDEN = [
 ];
 
 const manifest = JSON.parse(readFileSync(join(web, 'calcpad-web', 'public', 'sheet-samples', 'manifest.json'), 'utf8'));
-const sampleIds = new Set(manifest.samples.flatMap((s) => [s.id, s.id.replace(/^template-/, '')]));
+// worksheet samples (public/samples, MATLAB group) open from ?sample= links too
+const wsManifestPath = join(web, 'calcpad-web', 'public', 'samples', 'manifest.json');
+const wsSamples = existsSync(wsManifestPath) ? JSON.parse(readFileSync(wsManifestPath, 'utf8')).samples : [];
+const sampleIds = new Set([...manifest.samples, ...wsSamples].flatMap((s) => [s.id, s.id.replace(/^template-/, '')]));
 const chapters = new Set();
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
 // Guide links use the canonical extensionless form (/calcs/guide/units, /calcs/guide/sheet/); the .html form only redirects.

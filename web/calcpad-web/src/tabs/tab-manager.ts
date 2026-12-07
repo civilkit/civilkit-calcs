@@ -448,8 +448,10 @@ export class TabManager {
         // Use a unique URI per model - Monaco needs this so markers/providers
         // can distinguish tabs. Path includes the tab id so the URI is stable
         // across rename and unique even when two tabs hold the same file path.
-        const uri = monaco.Uri.parse(`inmemory:///${id}.cpd`);
-        const model = monaco.editor.createModel(opts.content, isSheetText(opts.content) ? SHEET_LANGUAGE : 'calcpad', uri);
+        // A MATLAB file is plain text: its model gets a .m path and no Calcpad language (sheet-language.ts).
+        const isM = /\.m$/i.test(opts.filePath ?? '');
+        const uri = monaco.Uri.parse(`inmemory:///${id}.${isM ? 'm' : 'cpd'}`);
+        const model = monaco.editor.createModel(opts.content, isM ? 'plaintext' : isSheetText(opts.content) ? SHEET_LANGUAGE : 'calcpad', uri);
         // Models created this way start with Monaco's global bracket-pair-colorization
         // default (enabled), independent of the `bracketPairColorization: { enabled: false }`
         // passed to individual editor instances in setup.ts - that option only takes effect

@@ -51,3 +51,12 @@ examples of the symplex library (https://github.com/cgorski/symplex): a PID cont
 mechanics, a robot arm, gradient descent, RSA and polynomial inequality certificates. symplex is distributed under the
 MIT License or the Apache License 2.0, at the user's choice: Copyright (c) 2025 symplex contributors. The sheets are
 written afresh for CivilKit Calcs; only the problems and their data follow the originals, and each sheet says so.
+
+matlivre/ is a copy of the MatLivre MATLAB-language engine (livre-lang) by jean-knapp
+(https://github.com/campuslivre/matlivre, from upstream commit e66a9f6), with changes by
+CivilKit Calcs that are listed in matlivre/README.md. It is distributed under the MIT License:
+
+  Copyright (c) 2026 jean-knapp
+
+The licence text is in matlivre/LICENSE. MatLivre is an independent implementation of the
+MATLAB language. It is not MATLAB and is not affiliated with or endorsed by The MathWorks.

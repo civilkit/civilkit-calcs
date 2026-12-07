@@ -5,6 +5,16 @@ import {
     findOperatorReplacement,
 } from 'calcpad-frontend/text/operators';
 
+/** Is the line inside a `#python` or `#matlab` block (an opener above it with no `#end` between)? */
+function insideCodeBlock(model: monaco.editor.ITextModel, lineNumber: number): boolean {
+    for (let n = lineNumber - 1; n >= 1; n--) {
+        const t = model.getLineContent(n);
+        if (/^\s*#end\s+(python|matlab)\s*$/i.test(t)) return false;
+        if (/^\s*#(python|matlab)\s*$/i.test(t)) return true;
+    }
+    return false;
+}
+
 /**
  * Replace C-style operator sequences with Unicode equivalents:
  * `==` → `≡`, `!=` → `≠`, `>=` → `≥`, `<=` → `≤`, `&&` → `∧`, `||` → `∨`, etc.
@@ -30,6 +40,8 @@ export function attachOperatorReplacer(
         const insertCol = change.range.startColumn; // 1-based
 
         if (isInsideStringOrComment(lineText, insertCol - 1)) return;
+        // The code of a #python or #matlab block is not Calcpad: `==`, `!=` and `&&` stay as typed.
+        if (insideCodeBlock(model, lineNumber)) return;
 
         const replacement = findOperatorReplacement(lineText, insertCol);
         if (!replacement) return;

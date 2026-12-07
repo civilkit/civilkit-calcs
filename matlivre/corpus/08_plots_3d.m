@@ -1,0 +1,24 @@
+% Three-dimensional plots, images, contours and vector fields.
+[X, Y] = meshgrid(-2:0.2:2);
+Z = X.*exp(-X.^2 - Y.^2);
+figure; surf(X, Y, Z); title('surf'); xlabel('x'); ylabel('y'); zlabel('z'); colorbar;
+figure; mesh(X, Y, Z); title('mesh');
+figure; contour(X, Y, Z, 12); title('contour'); colorbar;
+figure; contourf(X, Y, Z, 8); title('contourf');
+t = linspace(0, 8*pi, 300);
+figure; plot3(cos(t), sin(t), t/10); grid on; title('helix'); zlabel('z');
+figure; scatter3(rand(1, 1), rand(1, 1), rand(1, 1)); hold on; scatter3(1:5, (1:5).^2, 1:5); title('scatter3');
+img = peaks(40);
+figure; imagesc(img); colorbar; title('imagesc'); colormap(jet);
+figure; image(uint8(64*ones(8, 8))); title('image');
+[U, V] = meshgrid(-2:1:2);
+figure; quiver(U, V, -V, U); title('quiver');
+figure; pcolor(X, Y, Z); shading flat; title('pcolor');
+figure;
+subplot(1, 2, 1); surf(peaks(25)); title('peaks surface');
+subplot(1, 2, 2); contour(peaks(25)); title('peaks contour');
+r = linspace(0, 1, 20); th = linspace(0, 2*pi, 40);
+[R, TH] = meshgrid(r, th);
+figure; surf(R.*cos(TH), R.*sin(TH), R.^2); title('paraboloid'); axis equal;
+figure; surface(X, Y, Z); view(45, 30); title('view');
+fprintf('PASS: all three-dimensional plot calls ran\n');

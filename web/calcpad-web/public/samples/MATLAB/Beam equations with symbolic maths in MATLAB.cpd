@@ -1,0 +1,15 @@
+"Integrating the beam equation symbolically in a MATLAB block
+'The block integrates a uniform load four times with the symbolic toolbox functions <b>syms</b> and <b>int</b>: shear, moment, slope and deflection of a cantilever-style series, printed as formulas. The constants of integration are left out; the boundary conditions are the next step in a real derivation.
+#matlab
+syms x w EI
+V = -int(w, x)
+M = int(V, x)
+theta = int(M, x)/EI
+y = int(theta, x)
+#end matlab
+"A numeric check in Calcpad
+w = 12 kN/m
+EI = 16000 kN*m^2
+x = 2 m
+y_x = -(w*x^4)/(24*EI)|mm
+y_x

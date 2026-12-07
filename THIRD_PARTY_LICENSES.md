@@ -818,6 +818,7 @@ The crates in the build graph of `desktop/` (Tauri) on Linux, Windows or macOS t
 * `web/calcpad-web/public/samples/` the CalcpadCE example worksheets (MIT; see `NOTICE.md` there).
 * `web/calcpad-web/public/py/` MicroPython (MIT, v1.24.1; see `NOTICE.md` there) and the numpy and matplotlib stand-ins for `#python` blocks.
 * `calcpad-core/src/markdig/` a port of part of Markdig (BSD 2-Clause; see `NOTICE`).
+* `matlivre/` the MatLivre MATLAB-language engine by jean-knapp (MIT; see `matlivre/LICENSE` and `NOTICE`), with its own Cargo workspace and lock file.
 
 ## MicroPython (bundled runtime for `#python` blocks)
 
@@ -915,3 +916,10 @@ used during the build process and is not part of the compiled source code.
     /tools
         /dfu.py (LGPL-3.0-only)
 ```
+
+## MatLivre (the engine behind `#matlab` blocks)
+
+`matlivre/` is a separate Cargo workspace, so its crates are not in the table above. The 192 registry crates of its WebAssembly build,
+by their declared SPDX expressions (not a legal review): 104 `MIT OR Apache-2.0`, 51 `MIT`, 8 `Apache-2.0 OR MIT`, 5 `MIT/Apache-2.0`,
+4 `Unlicense OR MIT`, 3 `Apache-2.0`, and one to four each of Zlib, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD and Unicode-3.0
+combinations. None is copyleft. They are listed in `matlivre/Cargo.lock`; regenerate the counts with `cargo metadata` in that folder.

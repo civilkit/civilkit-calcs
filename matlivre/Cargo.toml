@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+members = ["wasm", "crates/livre-lang"]
+
+[workspace.package]
+version = "0.1.6"
+edition = "2021"
+license = "MIT"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+# The browser build (tools/build_matlivre.sh): small rather than fast; the module loads the first time a `#matlab` block runs.
+[profile.wasm-size]
+inherits = "release"
+opt-level = "z"
+lto = false
+codegen-units = 16
+panic = "abort"

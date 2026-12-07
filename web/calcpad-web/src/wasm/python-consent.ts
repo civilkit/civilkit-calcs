@@ -79,27 +79,27 @@ export async function mayRunPython(scope: string, signature: string): Promise<bo
  * (the runner's `useLongLimit`), so this is asked once. A slow device (a phone) can need several times what a desktop does.
  */
 let longerOpen: Promise<boolean> | null = null;
-export function askLongerLimit(seconds: number, longSeconds: number): Promise<boolean> {
+export function askLongerLimit(seconds: number, longSeconds: number, what = 'Python'): Promise<boolean> {
     // One question at a time: two calculations that run out of time together (a slow or busy device) share the answer.
-    longerOpen ??= askLonger(seconds, longSeconds).finally(() => { longerOpen = null; });
+    longerOpen ??= askLonger(seconds, longSeconds, what).finally(() => { longerOpen = null; });
     return longerOpen;
 }
 
-function askLonger(seconds: number, longSeconds: number): Promise<boolean> {
+function askLonger(seconds: number, longSeconds: number, what: string): Promise<boolean> {
     return new Promise((resolve) => {
         const back = document.createElement('div');
         back.id = 'cprs-python-longer';
         back.style.cssText = 'position:fixed;inset:0;z-index:2100;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.4)';
         const box = document.createElement('div');
         box.setAttribute('role', 'alertdialog');
-        box.setAttribute('aria-label', 'The Python ran out of time');
+        box.setAttribute('aria-label', `The ${what} ran out of time`);
         box.style.cssText = 'max-width:min(480px,92vw);padding:18px 22px;border-radius:6px;font:13px/1.5 system-ui,sans-serif;'
             + 'background:var(--vscode-editor-background,#fff);color:var(--vscode-foreground,#222);border:1px solid var(--vscode-panel-border,#ccc);box-shadow:0 8px 28px rgba(0,0,0,.35)';
         const h = document.createElement('h3');
-        h.textContent = 'The Python ran out of time';
+        h.textContent = `The ${what} ran out of time`;
         h.style.cssText = 'margin:0 0 10px;font-size:16px';
         const p = document.createElement('p');
-        p.textContent = `A Python block did not finish in ${seconds} s and was stopped. This device may simply be slower than the one the worksheet was written on. `
+        p.textContent = `A ${what} block did not finish in ${seconds} s and was stopped. This device may simply be slower than the one the worksheet was written on. `
             + `Run it again with a ${longSeconds} s limit per block? A block that never ends is still stopped, just later.`;
         p.style.margin = '6px 0 14px';
         const row = document.createElement('div');

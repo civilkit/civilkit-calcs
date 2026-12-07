@@ -1079,3 +1079,5 @@ n: 1000 kg -> bag
 
 import { cookbookPages } from './pages-cookbook.mjs';
 pages.push(...(await cookbookPages({ V, tbl, notCode, taskSteps })));
+import { matlabPages } from './pages-matlab.mjs';
+pages.push(...matlabPages);

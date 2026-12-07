@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run MATLAB code online, free, in your browser</title>
+<meta name="description" content="Run MATLAB-language code in a browser tab with plots, open .m files, and keep your data files with the worksheet. No install, no upload, no licence.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://civilkit.io/calcs/learn/run-matlab-code-online/">
+<link rel="stylesheet" href="/calcs/learn/learn.css">
+<link rel="icon" href="/calcs/icon-192.png" sizes="192x192">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CivilKit Calcs">
+<meta property="og:title" content="Run MATLAB code online, free, in your browser">
+<meta property="og:description" content="Run MATLAB-language code in a browser tab with plots, open .m files, and keep your data files with the worksheet. No install, no upload, no licence.">
+<meta property="og:url" content="https://civilkit.io/calcs/learn/run-matlab-code-online/">
+<meta property="og:image" content="https://civilkit.io/calcs/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Run MATLAB code online, free, in your browser">
+<meta name="twitter:description" content="Run MATLAB-language code in a browser tab with plots, open .m files, and keep your data files with the worksheet. No install, no upload, no licence.">
+<meta name="twitter:image" content="https://civilkit.io/calcs/icon-512.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "CivilKit",
+     "item": "https://civilkit.io/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Calcs",
+     "item": "https://civilkit.io/calc/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Calculators and guides",
+     "item": "https://civilkit.io/calcs/learn/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 4,
+     "name": "Run MATLAB code online",
+     "item": "https://civilkit.io/calcs/learn/run-matlab-code-online/"
+    }
+   ]
+  },
+  {
+   "@type": "SoftwareApplication",
+   "name": "CivilKit Calcs",
+   "url": "https://civilkit.io/calc/",
+   "description": "A free, open source engineering calculation sheet that runs in the browser. Real units, plots, input forms, Word, Excel and PDF export, offline use.",
+   "applicationCategory": "EngineeringApplication",
+   "applicationSubCategory": "Engineering calculation",
+   "operatingSystem": "Any",
+   "browserRequirements": "A current web browser with WebAssembly",
+   "isAccessibleForFree": true,
+   "license": "https://opensource.org/license/mit",
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Is this MATLAB?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. It runs MATLAB-language code on an independent engine that is not made by or connected to The MathWorks. Most core-language scripts run; some features are missing, listed on this page."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is my code uploaded anywhere?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. The engine is compiled to WebAssembly and runs in your browser. The code and data stay on your machine."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does it need a licence or an account?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. There is nothing to install or sign in to."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can I run a whole project with several files?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. Function files in the library are found by the blocks that call them, and data files are read by name. Save with its files writes the lot as one .cpz."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can I get my code back out?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. Save as MATLAB project writes a zip with the script, its function and data files and a report, which runs in MATLAB or Octave. See the page on MATLAB homework and .m files."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="site">
+<a class="brand" href="https://civilkit.io/calc/">CivilKit Calcs</a>
+<nav aria-label="Site">
+<a href="https://civilkit.io/calc/">Calcs home</a>
+<a href="/calcs/learn/">Calculators and guides</a>
+<a href="/calcs/guide/">User guide</a>
+<a href="/calcs/whats-new/">What's new</a>
+<a href="/calcs/">Open Calcs</a>
+</nav>
+</header>
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="https://civilkit.io/">CivilKit</a> / <a href="https://civilkit.io/calc/">Calcs</a> / <a href="/calcs/learn/">Calculators and guides</a> / <span>Run MATLAB code online</span></nav>
+<h1>Run MATLAB code online, free, in your browser</h1>
+<div class="lead">
+<p>CivilKit Calcs can run code written in the MATLAB language inside a calculation sheet. Open a <code>.m</code> file, or write a <code>#matlab</code> block, and it runs in the page: no install, no account, and nothing is sent to a server. It prints, draws its plots in the sheet, and passes chosen values to the calculation lines below it, with units.</p>
+<p>It is not MATLAB. It is an independent implementation of the language that runs as WebAssembly in your browser, and it covers a large part of the core language and the numerical functions engineers use. This page says what it does and where it stops, so you can try a script before you rely on it.</p>
+</div>
+<p class="cta"><a class="button" href="/calcs/?sample=matlab-simply-supported-beam">Open this sheet in Calcs</a> <a class="button ghost" href="/calcs/">Open a blank sheet</a></p>
+<section>
+<h2>Try it in a minute</h2>
+<p>Use <strong>Open this sheet in Calcs</strong> on this page for a worked beam example, or start from a blank sheet and write:</p>
+<pre><code>"Beam check
+#matlab
+L = 6; w = 12;
+x = linspace(0, L, 61);
+M = w*x.*(L - x)/2;
+fprintf('Maximum moment %.2f kN m\n', max(M));
+plot(x, M); xlabel('x (m)'); ylabel('M (kN m)'); grid on
+% export: L, w
+#end matlab
+"The Calcpad lines after the block use what it exported
+Mmax = w*L^2/8|kN*m</code></pre>
+<p>The block prints its result, draws the moment curve where the <code>plot</code> call is, and hands <code>L</code> and <code>w</code> to the lines after it. Those lines are ordinary calculation lines: they take units, appear in the report, and can be exported to Word, Excel or PDF.</p>
+</section>
+
+<section>
+<h2>Open a .m file you already have</h2>
+<p>Use <strong>File, Open</strong>, or drop a <code>.m</code> file on the page. A script opens as a worksheet holding its code in a block. A file that starts with <code>function</code> goes into the file library, and any block that calls that function uses it, along with the functions that one calls. If a function is missing the error names the file to add.</p>
+</section>
+<section>
+<h2>Data files stay with the worksheet</h2>
+<p>Add a CSV or text file to the library and read it by name: <code>readmatrix('loads.csv')</code>, <code>readtable</code>, <code>fopen</code> and <code>fgetl</code>, <code>load</code> and <code>save</code> for MAT files all work, and a file one block writes can be read by the next. <strong>Save with its files</strong> makes one <code>.cpz</code> file with the worksheet and its data, which opens here again with everything in place.</p>
+</section>
+<section>
+<h2>Plots</h2>
+<p>Line, scatter, bar, stairs, area, stem, error-bar and histogram plots, with legends, titles, labels, log axes and subplots, draw as pictures that print with the report. Surfaces, 3-D lines, images, contours and quiver plots are interactive charts you can rotate and zoom. Polar plots, filled patches and regions are not drawn yet.</p>
+</section>
+<section>
+<h2>What it does not do</h2>
+<ul>
+<li>It is not MATLAB, and results are not guaranteed identical in every case. The engine is tested against self-checking programs (linear algebra, differential equations, FFT, strings, cells and structures, plots, file input and output); check what you will rely on.</li>
+<li>No <code>classdef</code> objects, no 64-bit integers beyond 2<sup>53</sup>, no <code>matfile</code>, <code>fminunc</code> or <code>del2</code>, no apps or interactive figures, and no toolboxes beyond the core language and a large part of the numerical functions.</li>
+<li>Loops run at interpreter speed in the browser, noticeably slower than desktop MATLAB; vectorised code is much closer. A block that runs over 20 seconds is stopped, and the page offers 120.</li>
+</ul>
+<p>MATLAB is a trademark of The MathWorks, Inc. CivilKit Calcs is not made by, affiliated with or endorsed by The MathWorks. The name is used here only to say which language the code is written in.</p>
+</section>
+<section class="faq">
+<h2>Questions</h2>
+<h3>Is this MATLAB?</h3>
+<p>No. It runs MATLAB-language code on an independent engine that is not made by or connected to The MathWorks. Most core-language scripts run; some features are missing, listed on this page.</p>
+<h3>Is my code uploaded anywhere?</h3>
+<p>No. The engine is compiled to WebAssembly and runs in your browser. The code and data stay on your machine.</p>
+<h3>Does it need a licence or an account?</h3>
+<p>No. There is nothing to install or sign in to.</p>
+<h3>Can I run a whole project with several files?</h3>
+<p>Yes. Function files in the library are found by the blocks that call them, and data files are read by name. Save with its files writes the lot as one .cpz.</p>
+<h3>Can I get my code back out?</h3>
+<p>Yes. Save as MATLAB project writes a zip with the script, its function and data files and a report, which runs in MATLAB or Octave. See the page on MATLAB homework and .m files.</p>
+</section>
+<section class="related">
+<h2>Related pages</h2>
+<ul>
+<li><a href="/calcs/learn/matlab-alternative-for-engineers/">MATLAB alternative for engineers</a></li>
+<li><a href="/calcs/learn/matlab-homework-and-m-files/">MATLAB homework and .m files</a></li>
+<li><a href="/calcs/learn/engineering-calculations-with-units/">Calculations with units</a></li>
+<li><a href="/calcs/learn/export-calculations-to-word-excel-pdf/">Export to Word, Excel and PDF</a></li>
+<li><a href="/calcs/learn/">All calculators and guides</a></li>
+</ul>
+</section>
+<p class="cta"><a class="button" href="/calcs/?sample=matlab-simply-supported-beam">Open this sheet in Calcs</a> <a class="button ghost" href="/calcs/">Open a blank sheet</a></p>
+</main>
+<footer class="site">
+<p><a href="https://civilkit.io/">CivilKit</a> · <a href="https://civilkit.io/calc/">CivilKit Calcs</a> · <a href="/calcs/learn/">Calculators and guides</a> · <a href="/calcs/guide/">User guide</a> · <a href="/calcs/whats-new/">What's new</a> · <a href="https://github.com/mageaustralia/civilkit-calcs">Source on GitHub</a></p>
+<p>CivilKit Calcs is free and open source (MIT licence). It runs in your browser: your calculations are not sent to a server. It is built on <a href="https://github.com/imartincei/CalcpadCE">CalcpadCE</a> by Nedelcho Ganchovski (Proektsoft) and contributors.</p>
+<p>Product names on this page belong to their owners. CivilKit Calcs is not affiliated with or endorsed by them.</p>
+</footer>
+</body>
+</html>

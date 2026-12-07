@@ -36,6 +36,7 @@
 
 - [Plots](plots.md)
 - [Python blocks](python.md)
+- [MATLAB code in a sheet](matlab.md)
 - [Interactive panels](python-panels.md)
 
 # Tools
