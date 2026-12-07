@@ -1,0 +1,25 @@
+<script>
+(function () {
+    // A document that stopped at #input or #pause: F5 (and Ctrl+Alt+X) and the "continue" link ask the page for the next
+    // stage, Esc and the "cancel" link go back to the first. The page counts the stages and renders again. The keys are
+    // taken here because a focused preview would otherwise reload itself on F5.
+    function send(type) {
+        try { window.parent.postMessage({ type: type, groupId: window.__calcpadGroupId }, '*'); } catch (e) { }
+    }
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'F5' || ((e.key === 'x' || e.key === 'X') && e.ctrlKey && e.altKey && !e.shiftKey && !e.metaKey)) {
+            e.preventDefault();
+            send('continueStage');
+        } else if (e.key === 'Escape') {
+            send('cancelStages');
+        }
+    }, true);
+    document.addEventListener('click', function (e) {
+        var a = e.target && e.target.closest && e.target.closest('a[data-text="continue"], a[data-text="cancel"]');
+        if (!a) return;
+        e.preventDefault();
+        e.stopPropagation();
+        send(a.getAttribute('data-text') === 'continue' ? 'continueStage' : 'cancelStages');
+    }, true);
+})();
+</script>

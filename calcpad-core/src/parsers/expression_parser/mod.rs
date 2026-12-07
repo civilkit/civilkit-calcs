@@ -442,6 +442,11 @@ impl ExpressionParser {
         self.start_line > 0
     }
 
+    /// True when the last `parse` stopped at an `#input` or `#pause` and a further `parse(code, true)` resumes after it.
+    pub fn paused(&self) -> bool {
+        self.is_paused()
+    }
+
     fn is_non_cpd_mode(&self) -> bool {
         self.parse_mode != ParseMode::Cpd
     }

@@ -354,6 +354,7 @@ export class CalcpadApiClient {
                         content, settings, outputFormat, forPrint, sourceFilePath, theme,
                         enableUi: ui?.enableUi ?? false,
                         uiOverrides: ui?.uiOverrides,
+                        stage: ui?.stage,
                         includeLineAnchors,
                         hideErrorLines: ui?.hideErrorLines,
                         write: opts?.write ?? false,

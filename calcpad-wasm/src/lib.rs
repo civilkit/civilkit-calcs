@@ -39,6 +39,8 @@ pub mod mapped_choices;
 const TEMPLATE: &str = include_str!("../assets/template.html");
 /// `UiPreviewScript.GetScriptTag()` (Calcpad.Web/backend, MIT): wires the input form.
 const UI_PREVIEW_SCRIPT: &str = include_str!("../assets/ui-preview-script.html");
+/// The keys and links of a page that stopped at #input or #pause (assets/pause-script.html).
+const PAUSE_SCRIPT: &str = include_str!("../assets/pause-script.html");
 /// Stands where `BundledUiAssets.GetHeadMarkup()` goes; the page swaps the libraries in.
 pub const UI_ASSETS_MARKER: &str = "<!--calcpad-ui-assets-->";
 
@@ -299,6 +301,8 @@ struct ConvertRequest {
     hide_error_lines: Option<bool>,
     ui_overrides: Option<HashMap<String, String>>,
     write: bool,
+    /// How many `#input` or `#pause` stops to resume past; 0 shows the document up to the first.
+    stage: u32,
     /// Also render each equation as Office Math, for the Word export (`captureOpenXml`).
     capture_open_xml: bool,
     /// Also return the sheets of the variables for the Excel export (`exportXlsx`, calcpad-rs's own).
@@ -442,6 +446,7 @@ impl ConvertRequest {
                     .collect()
             }),
             write: prop_bool(req, "write").unwrap_or(false),
+            stage: prop_f64(req, "stage").map_or(0, |v| v.clamp(0.0, 64.0) as u32),
             capture_open_xml: prop_bool(req, "captureOpenXml").unwrap_or(false),
             export_xlsx: prop_bool(req, "exportXlsx").unwrap_or(false),
         }
@@ -496,6 +501,15 @@ fn convert_inner(r: &ConvertRequest, force_unwrapped_code: bool) -> Converted {
         parser.capture_values = r.export_xlsx;
         parser.parse(&output_text, true);
         errors.extend(parser.errors_list.iter().cloned());
+        // A document with #input or #pause stops there. Each further stage resumes the same parser (its variables and
+        // the output so far are kept), as pressing F5 does; the page asks for the stage it is showing.
+        for _ in 0..r.stage {
+            if !parser.paused() {
+                break;
+            }
+            parser.parse(&output_text, true);
+            errors.extend(parser.errors_list.iter().cloned());
+        }
         expressions = std::mem::take(&mut parser.open_xml_expressions);
         if r.export_xlsx {
             xlsx = Some((
@@ -705,6 +719,11 @@ fn wrap_html_result(html_content: &str, theme: &str, enable_ui: bool) -> String 
             template.insert_str(i, UI_PREVIEW_SCRIPT);
         }
     }
+    if html_content.contains("data-text=\"continue\"") {
+        if let Some(i) = template.to_ascii_lowercase().rfind("</body>") {
+            template.insert_str(i, PAUSE_SCRIPT);
+        }
+    }
     template.replace("{{CONTENT}}", html_content)
 }
 
@@ -893,6 +912,31 @@ mod tests {
         assert!(html.contains("<var>b</var>"));
         assert!(!html.contains("{{CONTENT}}"));
         assert_eq!(v["errors"].as_array().unwrap().len(), 0);
+    }
+
+    /// A document with `#input` stops there; asking for the next stage resumes past it with the earlier values kept.
+    #[test]
+    fn stages_resume_past_input() {
+        let content = "#UI L = 10m\n#UI k = 2\n#post\na = L*k\n#if a > 5m\n    #input\n    #UI b = 1\n#else\n    #input\n    #UI b = 3\n#end if\n#post\nc = b*a\n";
+        let run = |stage: u32, ui: bool| -> String {
+            let req = serde_json::json!({ "content": content, "enableUi": ui, "stage": stage });
+            let v: Json = serde_json::from_str(&convert(&req.to_string(), false)).unwrap();
+            assert_eq!(v["errors"].as_array().unwrap().len(), 0, "stage {stage}");
+            v["html"].as_str().unwrap().to_string()
+        };
+        // The preview: results.
+        let first = run(0, false);
+        assert!(first.contains("data-text=\"continue\""), "stage 0 pauses");
+        assert!(!first.contains("<var>c</var>"), "stage 0 stops before c");
+        let second = run(1, false);
+        assert!(!second.contains("data-text=\"continue\""), "stage 1 has run to the end");
+        assert!(second.contains("<var>c</var>"), "stage 1 reaches c");
+        assert!(second.contains("<var>a</var>"), "stage 1 keeps the first stage");
+        assert_eq!(run(5, false), second, "more stages than the document has change nothing");
+        // The input form: the second stage's input appears once the first is passed.
+        let vars = |h: &str| -> Vec<String> { h.split("data-ui-var=\"").skip(1).filter_map(|s| s.split('"').next().map(str::to_string)).collect() };
+        assert!(!vars(&run(0, true)).iter().any(|v| v.starts_with("b:")), "form stage 0 has no b");
+        assert!(vars(&run(1, true)).iter().any(|v| v.starts_with("b:")), "form stage 1 has b: {:?}", vars(&run(1, true)));
     }
 
     #[test]

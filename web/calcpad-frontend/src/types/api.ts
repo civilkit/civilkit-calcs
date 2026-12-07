@@ -363,6 +363,11 @@ export type ExportVariant = 'report' | 'preview' | 'input' | 'unwrapped';
 
 /** Interactive `#UI` options for a convert request. */
 export interface UiConvertOptions {
+    /**
+     * How many `#input` / `#pause` stops to resume past (0 shows the document up to the first). The page counts one
+     * more each time the user continues, and goes back to 0 when the document is edited.
+     */
+    stage?: number;
     /** Render `#UI` lines as controls and hide `#post` content. */
     enableUi?: boolean;
     /**

@@ -494,6 +494,38 @@ async function bootstrap(): Promise<void> {
     const uiOverrides = new UiOverrideStore();
     // Documents whose in-memory values have not been written back yet.
     const uiOverridesDirty = new Set<string>();
+
+    // A document with #input or #pause stops there ("Paused! Press F5 to continue"). The engine resumes a stopped document
+    // only inside one request, so the page keeps how many stops each group has been taken past and asks for that many each
+    // time it renders. Editing the document goes back to the first stop; entering values in the form does not.
+    const stages = new Map<string, number>();
+    const stageDoc = new Map<string, string>();
+    const pausedGroups = new Set<string>();
+    const withoutSavedValues = (src: string): string => src.replace(/^'?<!--\{"uiOverrides"[\s\S]*?-->\r?\n?/, '');
+    function stageFor(group: EditorGroup, content: string): number {
+        const doc = withoutSavedValues(content);
+        if (stageDoc.get(group.id) !== doc) { stageDoc.set(group.id, doc); stages.set(group.id, 0); }
+        return stages.get(group.id) ?? 0;
+    }
+    /** Resumes the group's document past the stop it shows (F5, Ctrl+Alt+X, the continue link); false when it has none. */
+    function continueStage(group: EditorGroup | undefined): boolean {
+        if (!group || !pausedGroups.has(group.id)) return false;
+        stages.set(group.id, (stages.get(group.id) ?? 0) + 1);
+        void refreshPreviewFor(group);
+        return true;
+    }
+    function cancelStages(group: EditorGroup | undefined): boolean {
+        if (!group || !(stages.get(group.id) ?? 0)) return false;
+        stages.set(group.id, 0);
+        void refreshPreviewFor(group);
+        return true;
+    }
+    // F5 resumes a document that stopped at #input or #pause, whether the editor or the page has the focus (the preview
+    // handles its own, assets/pause-script.html). Otherwise the browser keeps it, as a reload.
+    window.addEventListener('keydown', (e) => {
+        if (e.key !== 'F5' || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
+        if (activeGroup && pausedGroups.has(activeGroup.id) && continueStage(activeGroup)) e.preventDefault();
+    }, true);
     // Documents with an unapplied Properties form, reported by the panel.
     const metadataDirty = new Set<string>();
     // Controls each document's last input-form render produced, which is what tells the
@@ -920,9 +952,10 @@ async function bootstrap(): Promise<void> {
                 || (mode === 'preview' && previewAppliesUiOverrides());
             if (overrideMode) syncUiOverrides(group, content);
             // Unwrapped always shows the document as written.
+            const stage = stageFor(group, content);
             const ui = overrideMode
-                ? { enableUi: mode === 'ui', uiOverrides: uiOverrides.toRecord(uiDocKeyFor(group)) }
-                : undefined;
+                ? { enableUi: mode === 'ui', uiOverrides: uiOverrides.toRecord(uiDocKeyFor(group)), stage }
+                : { stage };
             const write = activeBridge.mayWrite(mode === 'report', mode === 'ui');
             result = mode === 'unwrapped'
                 ? await activeBridge.api.convertUnwrapped(content, apiSettings, fileContext.sourceFilePath, theme, { key: `preview:${group.id}`, write })
@@ -944,6 +977,7 @@ async function bootstrap(): Promise<void> {
         pendingPreviewScrollLine.delete(group.id);
 
         if (result && !(result instanceof ArrayBuffer)) {
+            if (result.html.includes('data-text="continue"')) pausedGroups.add(group.id); else pausedGroups.delete(group.id);
             // Before the image inlining and the injection passes each copy it. Showing a
             // render costs several times its own size, so the check that can hold the line
             // is the one in front of all of them.
@@ -986,7 +1020,7 @@ async function bootstrap(): Promise<void> {
     ): Promise<void> {
         const result = await activeBridge.api.convert(
             content, apiSettings, 'html', true, sourceFilePath, theme,
-            { uiOverrides: uiOverrides.toRecord(uiDocKeyFor(group)), hideErrorLines: true },
+            { uiOverrides: uiOverrides.toRecord(uiDocKeyFor(group)), hideErrorLines: true, stage: stages.get(group.id) ?? 0 },
             // A report even though a form is open, so this is the half of input mode that writes.
             true, { key: `preview:${group.id}`, write: activeBridge.mayWrite(true) });
         if (!result || result instanceof ArrayBuffer) return;
@@ -1132,7 +1166,7 @@ async function bootstrap(): Promise<void> {
             keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyMod.Alt | monaco.KeyCode.KeyX],
             contextMenuGroupId: 'navigation',
             contextMenuOrder: 1.4,
-            run: () => { void runRefresh(); },
+            run: () => { if (!continueStage(activeGroup)) void runRefresh(); },
         });
 
         // Edit-metadata context action: open the Metadata tab for the comment at
@@ -1668,6 +1702,15 @@ async function bootstrap(): Promise<void> {
             || data.type === 'previewUiOverridesChanged' || data.type === 'syncFormToSourceChanged') {
             if (!fromHost) return;
             refreshAllPreviews();
+            return;
+        }
+
+        // A page that stopped at #input or #pause: F5, Ctrl+Alt+X or the continue link in the preview resume it; Esc or the
+        // cancel link go back to the first stop (assets/pause-script.html).
+        if (data.type === 'continueStage' || data.type === 'cancelStages') {
+            if (!fromPreview) return;
+            const group = (data.groupId && groups.get(data.groupId)) || activeGroup;
+            if (data.type === 'continueStage') continueStage(group); else cancelStages(group);
             return;
         }
 
@@ -2375,7 +2418,7 @@ async function bootstrap(): Promise<void> {
     };
 
     // Toolbar "Run" button.
-    appInstance.onRunRequest = () => { void runRefresh(); };
+    appInstance.onRunRequest = () => { if (!continueStage(activeGroup)) void runRefresh(); };
 
     // calcpad-rs: open, save, recent files, print and the #include/#read library in the browser.
     if (!isTauri) mountRibbon(webFiles = installWebFiles((window as any).calcpadEngine, { tabs: () => (window as any).calcpadTabs, appendOutput: (l, m) => appInstance.appendOutput(l, m), bridge: activeBridge, showSidebarTab: (id: string) => sidebarInstance.switchTab?.(id) }), { app: appInstance, bridge: activeBridge, showSidebarTab: (id: string) => sidebarInstance.switchTab?.(id) });
@@ -2780,7 +2823,7 @@ async function bootstrap(): Promise<void> {
             ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Comma, () => {
                 sidebarInstance.switchTab?.('settings');
             });
-            ed.addCommand(monaco.KeyCode.F5, () => { void runRefresh(); });
+            ed.addCommand(monaco.KeyCode.F5, () => { if (!continueStage(activeGroup)) void runRefresh(); });
             // Clipboard via Tauri's native clipboard API (WebKitGTK workaround).
             ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyC, () => { void runClipboardAction('copy'); });
             ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyX, () => { void runClipboardAction('cut'); });
@@ -3279,7 +3322,7 @@ async function bootstrap(): Promise<void> {
             // Ctrl+Alt+X - run/refresh (bound here so it fires from any focus).
             if ((e.key === 'x' || e.key === 'X') && e.ctrlKey && e.altKey && !e.shiftKey && !e.metaKey) {
                 e.preventDefault();
-                void runRefresh();
+                if (!continueStage(activeGroup)) void runRefresh();
                 return;
             }
             if (!e.ctrlKey || e.metaKey) return;
