@@ -71,7 +71,7 @@ function fill(html, page, runs) {
 
 /** The embed catalogue page (tools/learn/embed.mjs). */
 export const EMBED = `${SITE}/calcs/embed/`;
-const NAV = [[PRODUCT, 'Calcs home'], [BASE, 'Calculators and guides'], ['/calcs/guide/', 'User guide'], ['/calcs/whats-new/', "What's new"], ['/calcs/', 'Open Calcs']];
+const NAV = [[PRODUCT, 'Calcs home'], [BASE, 'Calculators and guides'], ['/calcs/guide/', 'User guide'], ['/calcs/whats-new/', "What's new"], ['/calcs/download/', 'Download'], ['/calcs/', 'Open Calcs']];
 const LABEL = Object.fromEntries(pages.map((p) => [p.slug, p.label]));
 export const labelOf = (slug) => LABEL[slug];
 
@@ -158,7 +158,7 @@ ${NAV.map(([h, t]) => `<a href="${h}">${esc(t)}</a>`).join('\n')}
 export const crumbs = (trail) => `<nav class="crumbs" aria-label="Breadcrumb"><a href="${SITE}/">CivilKit</a> / <a href="${PRODUCT}">Calcs</a> / ${trail.map(([t, h]) => (h ? `<a href="${h}">${esc(t)}</a>` : `<span>${esc(t)}</span>`)).join(' / ')}</nav>`;
 
 export const footer = () => `<footer class="site">
-<p><a href="${SITE}/">CivilKit</a> · <a href="${PRODUCT}">CivilKit Calcs</a> · <a href="${BASE}">Calculators and guides</a> · <a href="/calcs/guide/">User guide</a> · <a href="/calcs/whats-new/">What's new</a> · <a href="${REPO}">Source on GitHub</a></p>
+<p><a href="${SITE}/">CivilKit</a> · <a href="${PRODUCT}">CivilKit Calcs</a> · <a href="${BASE}">Calculators and guides</a> · <a href="/calcs/guide/">User guide</a> · <a href="/calcs/whats-new/">What's new</a> · <a href="/calcs/download/">Download</a> · <a href="${REPO}">Source on GitHub</a></p>
 <p>CivilKit Calcs is free and open source (MIT licence). It runs in your browser: your calculations are not sent to a server. It is built on <a href="${CALCPADCE}">CalcpadCE</a> by Nedelcho Ganchovski (Proektsoft) and contributors.</p>
 <p>Product names on this page belong to their owners. CivilKit Calcs is not affiliated with or endorsed by them.</p>
 </footer>`;
@@ -280,6 +280,10 @@ ${sections}
 <section id="reference">
 <h2>Quick reference</h2>
 <p>The sheet language on one printable page: every line kind, input, function, constant and unit. See the <a href="/calcs/reference/">quick reference</a>.</p>
+</section>
+<section id="download">
+<h2>Download</h2>
+<p>The desktop app for Windows, macOS and Linux, with your system picked out for you. See the <a href="/calcs/download/">download page</a>.</p>
 </section>
 <section id="embed">
 <h2>Embed a calculator</h2>

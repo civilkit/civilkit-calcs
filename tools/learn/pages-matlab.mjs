@@ -18,6 +18,56 @@ Mmax = w*L^2/8|kN*m</code></pre>`;
 
 export const matlabPages = [
     {
+        slug: 'free-matlab-online',
+        label: 'Free MATLAB online',
+        group: 'guide',
+        title: 'Free MATLAB-language code in your browser, no licence',
+        description: 'Run MATLAB-language scripts for free in a browser or the desktop app. Open source, no licence or account, with units and plots. Not MATLAB; see what it covers.',
+        h1: 'Free MATLAB-language code in your browser',
+        schema: ['software'],
+        openOnly: true, // a worksheet sample, not a sheet sample: no embed frame
+        open: 'matlab-simply-supported-beam',
+        related: ['run-matlab-code-online', 'matlab-alternative-for-engineers', 'matlab-homework-and-m-files', 'engineering-calculations-with-units'],
+        runs: {},
+        lead: `<p>If you need to run a MATLAB-language script and do not have a licence, CivilKit Calcs runs one for free. Write the code in a <code>#matlab</code> block or open a <code>.m</code> file, and it runs in your browser or in the desktop app. There is nothing to buy, no account to make, and nothing is uploaded.</p>
+<p>It is not MATLAB. It is an independent, open source implementation of the language, so it runs a large part of the core language and the numerical functions, not every toolbox. This page says who it suits and who should stay with MATLAB.</p>`,
+        sections: [
+            ['What you get for free', `<ul>
+<li>The core MATLAB language: matrices, indexing, control flow, functions, cell arrays, structs and strings.</li>
+<li>Linear algebra, differential equations, interpolation, FFT, statistics and optimisation functions that engineers use most.</li>
+<li>Plots drawn in the sheet, with 3-D surfaces you can rotate.</li>
+<li>Reading and writing of CSV, text and MAT files, kept with the worksheet.</li>
+<li>A calculation sheet around the code: values pass to lines with units, and the result exports to Word, Excel or PDF.</li>
+</ul>`],
+            ['How to start', `<ol>
+<li><a href="/calcs/">Open Calcs</a> in your browser, or <a href="/calcs/download/">download the desktop app</a>.</li>
+<li>Start a block with <code>#matlab</code> and end it with <code>#end matlab</code>, or open a <code>.m</code> file.</li>
+<li>Write or paste your script. It runs in the page.</li>
+</ol>
+${CODE}`],
+            ['Who it suits', `<ul>
+<li>Students and teachers who want to run course scripts without a licence. Check your course rules, and run the final script in MATLAB or Octave before you submit; <a href="/calcs/learn/matlab-homework-and-m-files/">saving a project</a> writes the files for that.</li>
+<li>Engineers who use MATLAB for calculations and plots and want them in a reportable sheet with units.</li>
+<li>Anyone who needs to open and run someone else's <code>.m</code> script on a machine without MATLAB.</li>
+</ul>`],
+            ['Who should stay with MATLAB', `<ul>
+<li>Work that depends on Simulink, toolboxes, apps or <code>classdef</code> objects, which are not here.</li>
+<li>Heavy loops over big arrays: this runs at browser speed, slower than desktop MATLAB for non-vectorised code.</li>
+<li>Anything where bit-for-bit identical results to MATLAB are required. Compare results on your own script first.</li>
+</ul>
+<p>The longer account of what runs and what does not is on <a href="/calcs/learn/run-matlab-code-online/">Run MATLAB code online</a>, and <a href="/calcs/learn/matlab-alternative-for-engineers/">the alternative page</a> compares it with MATLAB and Octave.</p>
+${SOFTWARE_NOTE}`],
+        ],
+        faq: [
+            ['Is it really free?', 'Yes. CivilKit Calcs is open source under the MIT licence. There is no licence fee, account or limit on use, in the browser or the desktop app.'],
+            ['Is this MATLAB?', 'No. It is an independent engine that runs MATLAB-language code. It is not made by or connected to The MathWorks, and it does not include MATLAB toolboxes or Simulink.'],
+            ['Do I need to install anything?', 'No. It runs in a browser tab. A desktop app for Windows, macOS and Linux is also available if you prefer one.'],
+            ['Is my code sent to a server?', 'No. The engine runs as WebAssembly on your own machine, so your code and data stay with you.'],
+            ['Can I run my existing .m files?', 'Many will run. Open the file and the errors name any function or feature that is missing, so you can see quickly whether yours is in scope.'],
+        ],
+        steps: null,
+    },
+    {
         slug: 'run-matlab-code-online',
         label: 'Run MATLAB code online',
         group: 'guide',

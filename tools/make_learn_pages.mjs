@@ -13,6 +13,7 @@ import { renderPage, renderHub, runAll, urlOf, HUB, SITE } from './learn/render.
 import { guideChapters, guideUrl } from './guide_url.mjs';
 import { renderEmbedPage } from './learn/embed.mjs';
 import { renderReferencePage, REFERENCE } from './learn/reference.mjs';
+import { renderDownloadPage, DOWNLOAD } from './learn/download.mjs';
 
 const pub = join(root, 'web', 'calcpad-web', 'public');
 
@@ -27,9 +28,11 @@ export function outputs() {
     files.push({ path: 'embed/index.html', content: renderEmbedPage() });
     // The quick reference (/calcs/reference/, tools/learn/reference.mjs).
     files.push({ path: 'reference/index.html', content: renderReferencePage() });
+    // The download page (/calcs/download/, tools/learn/download.mjs).
+    files.push({ path: 'download/index.html', content: renderDownloadPage() });
     // The guide chapters, from the book's table of contents, at their canonical extensionless URLs (the introduction is /calcs/guide/).
     const chapters = guideChapters().map((c) => guideUrl(c.file)).filter((u) => u !== guideUrl('introduction.md'));
-    const urls = [`${SITE}/calcs/`, HUB, `${SITE}/calcs/embed/`, REFERENCE, `${SITE}/calcs/guide/`, `${SITE}/calcs/whats-new/`, ...chapters, ...pages.map((p) => urlOf(p.slug))];
+    const urls = [`${SITE}/calcs/`, HUB, `${SITE}/calcs/embed/`, REFERENCE, DOWNLOAD, `${SITE}/calcs/guide/`, `${SITE}/calcs/whats-new/`, ...chapters, ...pages.map((p) => urlOf(p.slug))];
     files.push({
         path: 'sitemap.xml',
         content: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`,
