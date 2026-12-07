@@ -1,0 +1,20 @@
+"Natural frequencies of a three-storey shear frame: a MATLAB block
+'Three equal floor masses on springs. The block builds the mass and stiffness matrices, solves the eigenproblem <i>M\K</i>, sorts the modes and exports the frequencies as a vector that the Calcpad lines below read.
+#matlab
+m = 1200;                 % floor mass, kg
+k = 3.0e6;                % storey stiffness, N/m
+M = diag([m m m]);
+K = k*[2 -1 0; -1 2 -1; 0 -1 1];
+[V, D] = eig(M\K);
+[lam, idx] = sort(diag(D));
+f = sqrt(lam)/(2*pi)      % Hz
+V = V(:, idx);
+V = V./V(3, :)            % mode shapes, scaled to 1 at the roof
+% export: f
+#end matlab
+"Periods read back in Calcpad
+f_1 = f.1*1Hz
+T_1 = 1/f_1|s
+T_3 = 1/(f.3*1Hz)|s
+T_1
+T_3

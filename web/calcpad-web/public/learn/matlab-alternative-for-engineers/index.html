@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A MATLAB-compatible option for engineering calculations</title>
+<meta name="description" content="Where a browser calculation sheet that runs MATLAB-language code fits next to MATLAB or Octave, what it covers, what it does not, and when to keep MATLAB.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://civilkit.io/calcs/learn/matlab-alternative-for-engineers/">
+<link rel="stylesheet" href="/calcs/learn/learn.css">
+<link rel="icon" href="/calcs/icon-192.png" sizes="192x192">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CivilKit Calcs">
+<meta property="og:title" content="A MATLAB-compatible option for engineering calculations">
+<meta property="og:description" content="Where a browser calculation sheet that runs MATLAB-language code fits next to MATLAB or Octave, what it covers, what it does not, and when to keep MATLAB.">
+<meta property="og:url" content="https://civilkit.io/calcs/learn/matlab-alternative-for-engineers/">
+<meta property="og:image" content="https://civilkit.io/calcs/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="A MATLAB-compatible option for engineering calculations">
+<meta name="twitter:description" content="Where a browser calculation sheet that runs MATLAB-language code fits next to MATLAB or Octave, what it covers, what it does not, and when to keep MATLAB.">
+<meta name="twitter:image" content="https://civilkit.io/calcs/icon-512.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "CivilKit",
+     "item": "https://civilkit.io/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Calcs",
+     "item": "https://civilkit.io/calc/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Calculators and guides",
+     "item": "https://civilkit.io/calcs/learn/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 4,
+     "name": "MATLAB alternative for engineers",
+     "item": "https://civilkit.io/calcs/learn/matlab-alternative-for-engineers/"
+    }
+   ]
+  },
+  {
+   "@type": "SoftwareApplication",
+   "name": "CivilKit Calcs",
+   "url": "https://civilkit.io/calc/",
+   "description": "A free, open source engineering calculation sheet that runs in the browser. Real units, plots, input forms, Word, Excel and PDF export, offline use.",
+   "applicationCategory": "EngineeringApplication",
+   "applicationSubCategory": "Engineering calculation",
+   "operatingSystem": "Any",
+   "browserRequirements": "A current web browser with WebAssembly",
+   "isAccessibleForFree": true,
+   "license": "https://opensource.org/license/mit",
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Can I use it instead of MATLAB?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "For scripts built on the core language and common numerical functions, often yes. For toolboxes, Simulink, apps and classdef code, no. Try your own script before you commit to it."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Will my existing .m files run?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Many will. Open the file, or put function files in the library. The errors name the missing function or the line that failed, so you can see quickly whether yours is in scope."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How is it different from Octave?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Octave is a full, mature language implementation for the desktop. This runs in a browser tab, inside a calculation sheet with units and reports, and covers less of the language."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is it affiliated with MathWorks?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. MATLAB is a trademark of The MathWorks, Inc."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="site">
+<a class="brand" href="https://civilkit.io/calc/">CivilKit Calcs</a>
+<nav aria-label="Site">
+<a href="https://civilkit.io/calc/">Calcs home</a>
+<a href="/calcs/learn/">Calculators and guides</a>
+<a href="/calcs/guide/">User guide</a>
+<a href="/calcs/whats-new/">What's new</a>
+<a href="/calcs/">Open Calcs</a>
+</nav>
+</header>
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="https://civilkit.io/">CivilKit</a> / <a href="https://civilkit.io/calc/">Calcs</a> / <a href="/calcs/learn/">Calculators and guides</a> / <span>MATLAB alternative for engineers</span></nav>
+<h1>A MATLAB-compatible option for engineering calculations</h1>
+<div class="lead">
+<p>MATLAB is good at numerical code. A calculation report is a different job: units that are checked, formulas a reviewer can read, results that are tied to the inputs, a document to hand over. CivilKit Calcs does the second job and now runs MATLAB-language code in the same sheet, so the numerical part and the report live in one file.</p>
+<p>It is not a replacement for MATLAB, and this page is about where each fits.</p>
+</div>
+<p class="cta"><a class="button" href="/calcs/?sample=matlab-roots-ode">Open this sheet in Calcs</a> <a class="button ghost" href="/calcs/">Open a blank sheet</a></p>
+<section>
+<h2>What overlaps</h2>
+<ul>
+<li><strong>Matrices and linear algebra:</strong> solve, eigenvalues, decompositions, sparse systems.</li>
+<li><strong>Numerical methods:</strong> roots, integration, interpolation, optimisation, ordinary differential equations, FFT and filtering.</li>
+<li><strong>Plots:</strong> 2-D plots and 3-D surfaces, contours and images.</li>
+<li><strong>Programming:</strong> functions, recursion, structures, cell arrays, strings, tables, maps, error handling.</li>
+</ul>
+<p>The sample sheets show beam diagrams, a frame eigenproblem, a damped oscillator, a plate surface and a symbolic beam derivation, each written as a MATLAB block with Calcpad lines checking it.</p>
+</section>
+
+<section>
+<h2>What the sheet adds</h2>
+<ul>
+<li>Quantities with units on the lines after the block, converted and checked by the engine.</li>
+<li>A report with formulas typeset as maths, exportable to Word, Excel and PDF.</li>
+<li>Input forms, so someone who does not write code can change a value and see the result.</li>
+<li>No install: the sheet runs in a browser and works offline once it has loaded. The code stays on your machine.</li>
+</ul>
+</section>
+<section>
+<h2>What MATLAB or Octave still does better</h2>
+<ul>
+<li>Speed on loop-heavy code. In the browser loops run at interpreter speed.</li>
+<li>Toolboxes, Simulink, apps, <code>classdef</code> programming and the long tail of functions. Not here.</li>
+<li>Exact behaviour on edge cases. This engine is independent and tested against known values, not against MATLAB itself.</li>
+<li>Large data and long runs. A block is limited to 20 seconds, or 120 if you agree.</li>
+</ul>
+<p>A sensible split: do the heavy lifting in MATLAB or Octave if you have them, and use the sheet when the result has to sit in a reviewed calculation with units, or when you do not have a licence to hand. Code written in a block can be saved back out as ordinary <code>.m</code> files.</p>
+<p>MATLAB is a trademark of The MathWorks, Inc. CivilKit Calcs is not made by, affiliated with or endorsed by The MathWorks. The name is used here only to say which language the code is written in.</p>
+</section>
+<section class="faq">
+<h2>Questions</h2>
+<h3>Can I use it instead of MATLAB?</h3>
+<p>For scripts built on the core language and common numerical functions, often yes. For toolboxes, Simulink, apps and classdef code, no. Try your own script before you commit to it.</p>
+<h3>Will my existing .m files run?</h3>
+<p>Many will. Open the file, or put function files in the library. The errors name the missing function or the line that failed, so you can see quickly whether yours is in scope.</p>
+<h3>How is it different from Octave?</h3>
+<p>Octave is a full, mature language implementation for the desktop. This runs in a browser tab, inside a calculation sheet with units and reports, and covers less of the language.</p>
+<h3>Is it affiliated with MathWorks?</h3>
+<p>No. MATLAB is a trademark of The MathWorks, Inc.</p>
+</section>
+<section class="related">
+<h2>Related pages</h2>
+<ul>
+<li><a href="/calcs/learn/run-matlab-code-online/">Run MATLAB code online</a></li>
+<li><a href="/calcs/learn/matlab-homework-and-m-files/">MATLAB homework and .m files</a></li>
+<li><a href="/calcs/learn/mathcad-alternative/">Mathcad alternative</a></li>
+<li><a href="/calcs/learn/excel-alternative-for-engineering-calculations/">Excel alternative</a></li>
+<li><a href="/calcs/learn/">All calculators and guides</a></li>
+</ul>
+</section>
+<p class="cta"><a class="button" href="/calcs/?sample=matlab-roots-ode">Open this sheet in Calcs</a> <a class="button ghost" href="/calcs/">Open a blank sheet</a></p>
+</main>
+<footer class="site">
+<p><a href="https://civilkit.io/">CivilKit</a> · <a href="https://civilkit.io/calc/">CivilKit Calcs</a> · <a href="/calcs/learn/">Calculators and guides</a> · <a href="/calcs/guide/">User guide</a> · <a href="/calcs/whats-new/">What's new</a> · <a href="https://github.com/mageaustralia/civilkit-calcs">Source on GitHub</a></p>
+<p>CivilKit Calcs is free and open source (MIT licence). It runs in your browser: your calculations are not sent to a server. It is built on <a href="https://github.com/imartincei/CalcpadCE">CalcpadCE</a> by Nedelcho Ganchovski (Proektsoft) and contributors.</p>
+<p>Product names on this page belong to their owners. CivilKit Calcs is not affiliated with or endorsed by them.</p>
+</footer>
+</body>
+</html>

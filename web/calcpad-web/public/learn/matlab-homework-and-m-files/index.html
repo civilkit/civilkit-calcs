@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Work on MATLAB homework in a browser and hand in .m files</title>
+<meta name="description" content="Write and test MATLAB-language code in a browser, then save a folder of .m files, data and a report that runs in MATLAB or Octave for a submission.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://civilkit.io/calcs/learn/matlab-homework-and-m-files/">
+<link rel="stylesheet" href="/calcs/learn/learn.css">
+<link rel="icon" href="/calcs/icon-192.png" sizes="192x192">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CivilKit Calcs">
+<meta property="og:title" content="Work on MATLAB homework in a browser and hand in .m files">
+<meta property="og:description" content="Write and test MATLAB-language code in a browser, then save a folder of .m files, data and a report that runs in MATLAB or Octave for a submission.">
+<meta property="og:url" content="https://civilkit.io/calcs/learn/matlab-homework-and-m-files/">
+<meta property="og:image" content="https://civilkit.io/calcs/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Work on MATLAB homework in a browser and hand in .m files">
+<meta name="twitter:description" content="Write and test MATLAB-language code in a browser, then save a folder of .m files, data and a report that runs in MATLAB or Octave for a submission.">
+<meta name="twitter:image" content="https://civilkit.io/calcs/icon-512.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "CivilKit",
+     "item": "https://civilkit.io/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Calcs",
+     "item": "https://civilkit.io/calc/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Calculators and guides",
+     "item": "https://civilkit.io/calcs/learn/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 4,
+     "name": "MATLAB homework and .m files",
+     "item": "https://civilkit.io/calcs/learn/matlab-homework-and-m-files/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Can I submit the zip?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "It unpacks to ordinary .m files, data files and an HTML report. Whether your course accepts that is for your instructor; check their rules."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Do I need MATLAB to use this?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No, to write and test. You do need MATLAB or Octave to confirm the saved script runs the way your marker will run it."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Where are my files stored?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "In your browser, on your machine. Nothing is uploaded. Save the zip or the .cpz to keep a copy."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Do plots come with the zip?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "The script redraws them when run in MATLAB or Octave, and report.html shows them as the sheet drew them."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="site">
+<a class="brand" href="https://civilkit.io/calc/">CivilKit Calcs</a>
+<nav aria-label="Site">
+<a href="https://civilkit.io/calc/">Calcs home</a>
+<a href="/calcs/learn/">Calculators and guides</a>
+<a href="/calcs/guide/">User guide</a>
+<a href="/calcs/whats-new/">What's new</a>
+<a href="/calcs/">Open Calcs</a>
+</nav>
+</header>
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="https://civilkit.io/">CivilKit</a> / <a href="https://civilkit.io/calc/">Calcs</a> / <a href="/calcs/learn/">Calculators and guides</a> / <span>MATLAB homework and .m files</span></nav>
+<h1>Work on MATLAB homework in a browser and hand in .m files</h1>
+<div class="lead">
+<p>If you do not have MATLAB to hand, you can still draft and test a script in a browser tab, then take it out as the files your course expects. <strong>Save as MATLAB project</strong> writes a zip that unpacks to one folder: your code as a <code>.m</code> script, the function files it uses, the data files it reads, and a printable report.</p>
+<p>The engine is an independent implementation, not MATLAB. Before you submit, run the saved folder in MATLAB or Octave, because that is what your marker will use.</p>
+</div>
+<p class="cta"><a class="button" href="/calcs/?sample=matlab-beam-diagrams">Open this sheet in Calcs</a> <a class="button ghost" href="/calcs/">Open a blank sheet</a></p>
+<section>
+<h2>The steps</h2>
+<ol>
+<li>Open your <code>.m</code> files with <strong>File, Open</strong> or by dropping them on the page. Function files go to the library, and the script opens as a worksheet.</li>
+<li>Add the data files you use (CSV or text) the same way.</li>
+<li>Run the script. Prints, errors and plots appear in the sheet; an error names the line.</li>
+<li>Choose <strong>File, Save as MATLAB project (.zip)</strong>.</li>
+</ol>
+</section>
+
+<section>
+<h2>What is in the zip</h2>
+<ul>
+<li><code>&lt;name&gt;/&lt;name&gt;.m</code>: the code of the worksheet's blocks, one <code>%%</code> section per block.</li>
+<li>Every function file the code calls, beside it at the top level, so MATLAB finds them with no path setup.</li>
+<li>Every data file the code names in a string, beside the script, so relative file names work.</li>
+<li><code>report.html</code>: the worksheet as calculated, with plots and results.</li>
+<li><code>README.txt</code>: how to run it and what is not included.</li>
+</ul>
+</section>
+<section>
+<h2>Keeping the whole job in one file</h2>
+<p><strong>Save with its files (.cpz)</strong> writes the worksheet and its data and function files as one bundle that opens here again with everything in place. That is for carrying your own work between machines. The MATLAB project zip is for handing code over.</p>
+</section>
+<section>
+<h2>Before you submit</h2>
+<ul>
+<li>Run the saved script in MATLAB or Octave and compare the output. Results should agree for ordinary code, but this engine is not guaranteed identical to MATLAB.</li>
+<li>Check that your course allows the tools you used. Some assignments require an autograder or particular toolboxes that are not here.</li>
+<li>Features not supported here: <code>classdef</code>, <code>matfile</code>, 64-bit integers beyond 2<sup>53</sup>, apps and interactive figures, and toolboxes.</li>
+</ul>
+<p>MATLAB is a trademark of The MathWorks, Inc. CivilKit Calcs is not made by, affiliated with or endorsed by The MathWorks. The name is used here only to say which language the code is written in.</p>
+</section>
+<section class="faq">
+<h2>Questions</h2>
+<h3>Can I submit the zip?</h3>
+<p>It unpacks to ordinary .m files, data files and an HTML report. Whether your course accepts that is for your instructor; check their rules.</p>
+<h3>Do I need MATLAB to use this?</h3>
+<p>No, to write and test. You do need MATLAB or Octave to confirm the saved script runs the way your marker will run it.</p>
+<h3>Where are my files stored?</h3>
+<p>In your browser, on your machine. Nothing is uploaded. Save the zip or the .cpz to keep a copy.</p>
+<h3>Do plots come with the zip?</h3>
+<p>The script redraws them when run in MATLAB or Octave, and report.html shows them as the sheet drew them.</p>
+</section>
+<section class="related">
+<h2>Related pages</h2>
+<ul>
+<li><a href="/calcs/learn/run-matlab-code-online/">Run MATLAB code online</a></li>
+<li><a href="/calcs/learn/matlab-alternative-for-engineers/">MATLAB alternative for engineers</a></li>
+<li><a href="/calcs/learn/export-calculations-to-word-excel-pdf/">Export to Word, Excel and PDF</a></li>
+<li><a href="/calcs/learn/">All calculators and guides</a></li>
+</ul>
+</section>
+<p class="cta"><a class="button" href="/calcs/?sample=matlab-beam-diagrams">Open this sheet in Calcs</a> <a class="button ghost" href="/calcs/">Open a blank sheet</a></p>
+</main>
+<footer class="site">
+<p><a href="https://civilkit.io/">CivilKit</a> · <a href="https://civilkit.io/calc/">CivilKit Calcs</a> · <a href="/calcs/learn/">Calculators and guides</a> · <a href="/calcs/guide/">User guide</a> · <a href="/calcs/whats-new/">What's new</a> · <a href="https://github.com/mageaustralia/civilkit-calcs">Source on GitHub</a></p>
+<p>CivilKit Calcs is free and open source (MIT licence). It runs in your browser: your calculations are not sent to a server. It is built on <a href="https://github.com/imartincei/CalcpadCE">CalcpadCE</a> by Nedelcho Ganchovski (Proektsoft) and contributors.</p>
+<p>Product names on this page belong to their owners. CivilKit Calcs is not affiliated with or endorsed by them.</p>
+</footer>
+</body>
+</html>

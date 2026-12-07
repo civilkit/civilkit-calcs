@@ -1,0 +1,49 @@
+[package]
+name = "livre-lang"
+description = "Lexer, parser and interpreter for the MatLivre MATLAB-compatible language"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rayon = "1.12"
+rustfft = "6"
+fancy-regex = "0.14"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+chrono-tz = "0.10"
+iana-time-zone = "0.1"
+cpu-time = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+flate2 = "1"
+png = "0.17"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "gif", "tiff"] }
+hound = "3"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+tar = "0.4"
+roxmltree = "0.20"
+serde = "1"
+faer = { version = "0.24", default-features = false, features = ["std", "linalg", "sparse"] }
+libm = "0.2"
+num-bigint = "0.4"
+num-integer = "0.1"
+num-rational = { version = "0.4", default-features = false, features = ["num-bigint", "std"] }
+num-traits = "0.2"
+calamine = "0.37"
+rust_xlsxwriter = "0.102"
+complex-bessel = "0.3"
+num-complex = "0.4"
+web-time = "1"
+geo = "0.33.1"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+faer = { version = "0.24" }
+mimalloc = { version = "0.1", default-features = false }
+cranelift-codegen = "0.137"
+cranelift-frontend = "0.137"
+cranelift-jit = "0.137"
+cranelift-module = "0.137"
+cranelift-native = "0.137"
+arboard = "3.7"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"

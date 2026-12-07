@@ -18,7 +18,7 @@ export function embedSamples() {
     const byId = new Map(manifest.samples.map((s) => [s.id, s]));
     const out = [];
     for (const p of pages) {
-        if (!p.open || out.some((s) => s.id === p.open)) continue;
+        if (!p.open || p.openOnly || out.some((s) => s.id === p.open)) continue;
         const s = byId.get(p.open);
         if (!s) throw new Error(`embed page: no sample ${p.open} (page ${p.slug})`);
         out.push({ id: s.id, title: s.title.replace(/^Template:\s*/, ''), description: s.description, slug: p.slug });

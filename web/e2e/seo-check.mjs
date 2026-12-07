@@ -45,7 +45,9 @@ const unique = (map, value, where, what) => { check(!map.has(value), `${where}: 
 
 // ---- what an address resolves to -------------------------------------------------------------------------------------
 const manifest = JSON.parse(read(join(pub, 'sheet-samples', 'manifest.json')));
-const sampleIds = new Set(manifest.samples.flatMap((s) => [s.id, s.id.replace(/^template-/, '')]));
+const wsManifestPath = join(pub, 'samples', 'manifest.json');
+const wsSamples = existsSync(wsManifestPath) ? JSON.parse(read(wsManifestPath)).samples : [];
+const sampleIds = new Set([...manifest.samples, ...wsSamples].flatMap((s) => [s.id, s.id.replace(/^template-/, '')]));
 const chapters = guideChapters();
 const guideCanon = new Set(chapters.map((c) => guidePath(c.file)));
 const videoNames = new Set(readdirSync(join(repo, 'book', 'videos')).filter((f) => /^\d\d-.*\.md$/.test(f)).flatMap((f) => [f.replace(/\.md$/, '.mp4'), f.replace(/\.md$/, '.jpg')]));
@@ -158,7 +160,7 @@ for (const { file, url, page } of learnPages) {
         const crumb = /<nav class="crumbs"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? '';
         check(crumb.includes(`<a href="${SITE}/">CivilKit</a>`) && crumb.includes(`<a href="${PRODUCT}">Calcs</a>`) && crumb.includes('<span>Embed</span>'), `${where}: the visible breadcrumb CivilKit / Calcs / Embed`);
         check(html.includes('href="/calcs/learn/"') && read(join(pub, 'learn', 'index.html')).includes('href="/calcs/embed/"'), `${where}: links the hub, and the hub links it`);
-        for (const p of pages.filter((x) => x.open)) check(html.includes(`?embed=1&amp;sample=${p.open}`), `${where}: a snippet for ${p.open}`);
+        for (const p of pages.filter((x) => x.open && !x.openOnly)) check(html.includes(`?embed=1&amp;sample=${p.open}`), `${where}: a snippet for ${p.open}`);
         links += checkLinks(html, where, '/calcs/embed/');
         // The snippets are text: every embed address in them resolves too.
         for (const m of html.matchAll(/https:\/\/civilkit\.io(\/calcs\/[^\s"&]*)\?([^\s"]*?)&quot;/g)) {

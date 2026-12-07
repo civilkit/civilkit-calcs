@@ -168,7 +168,7 @@ export const footer = () => `<footer class="site">
  * and has a fixed height, so the page stays fast and does not shift; the link under it works without the frame.
  */
 export function tryIt(page) {
-    if (!page.open) return '';
+    if (!page.open || page.openOnly) return '';
     return `
 <section class="try" id="try-it">
 <h2>Try it</h2>

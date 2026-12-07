@@ -1,0 +1,24 @@
+"A plate deflection surface and its contours, drawn by a MATLAB block
+'A simply supported rectangular plate under a sinusoidal load has the deflection <i>w(x, y) = w<sub>max</sub> sin(&pi;x/a) sin(&pi;y/b)</i>. The block draws the surface with <b>surf</b>, the same field as contour lines and as an image, and a helix with <b>plot3</b>. The 3-D charts are interactive: drag to rotate, scroll to zoom. Print and export carry a still picture.
+#matlab
+a = 4;  b = 3;  wmax = 2.5;                 % plate sides in m, centre deflection in mm
+[X, Y] = meshgrid(linspace(0, a, 41), linspace(0, b, 31));
+W = wmax*sin(pi*X/a).*sin(pi*Y/b);
+figure;
+surf(X, Y, W);
+title('Plate deflection (mm)'); xlabel('x (m)'); ylabel('y (m)'); zlabel('w (mm)'); colorbar;
+figure;
+contour(X, Y, W, 8);
+title('Deflection contours'); xlabel('x (m)'); ylabel('y (m)');
+figure;
+imagesc(W); colorbar; title('Deflection as an image');
+t = linspace(0, 6*pi, 200);
+figure;
+plot3(cos(t), sin(t), t); grid on;
+title('A helix'); xlabel('x'); ylabel('y'); zlabel('t');
+fprintf('Centre deflection %.2f mm\n', max(W(:)));
+wc = max(W(:));
+% export: wc
+#end matlab
+"Exported to Calcpad
+wc*1mm|mm

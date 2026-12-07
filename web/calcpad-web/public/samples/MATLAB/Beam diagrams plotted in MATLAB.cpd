@@ -1,0 +1,24 @@
+"Shear and moment diagrams drawn by a MATLAB block
+'The block plots the shear force and bending moment of a simply supported beam with <b>subplot</b>, <b>plot</b>, <b>yline</b>, titles and labels, then draws the load as a bar chart in a second figure. The figures appear where the block is, and print and export with the worksheet.
+#matlab
+L = 6;  w = 12;                      % span in m, load in kN/m
+x = linspace(0, L, 61);
+V = w*(L/2 - x);                     % shear force, kN
+M = w*x.*(L - x)/2;                  % bending moment, kN*m
+figure;
+subplot(2, 1, 1);
+plot(x, V, 'b-', 'LineWidth', 1.5); hold on;
+yline(0, 'k-');
+grid on; title('Shear force'); ylabel('V (kN)');
+subplot(2, 1, 2);
+plot(x, M, 'r-', 'LineWidth', 1.5);
+grid on; title('Bending moment'); xlabel('x (m)'); ylabel('M (kN m)');
+fprintf('Maximum moment %.1f kN*m at x = %.1f m\n', max(M), x(M == max(M)));
+reactions = [w*L/2, w*L/2];
+figure;
+bar(reactions); title('Support reactions (kN)'); xlabel('support'); grid on;
+Mmax = max(M);
+% export: Mmax
+#end matlab
+"The exported value in Calcpad
+Mmax*1kN*m|kN*m

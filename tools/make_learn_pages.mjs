@@ -19,7 +19,9 @@ const pub = join(root, 'web', 'calcpad-web', 'public');
 /** All the files this script owns, as { path (under public/), content }. */
 export function outputs() {
     const files = [];
-    for (const page of pages) files.push({ path: `learn/${page.slug}/index.html`, content: renderPage(page, runAll(page)) });
+    // LEARN_ONLY=slug,slug writes only those pages (the hub, sitemap and the rest still cover every page); for a machine whose engine build differs.
+    const only = process.env.LEARN_ONLY?.split(',');
+    for (const page of pages) if (!only || only.includes(page.slug)) files.push({ path: `learn/${page.slug}/index.html`, content: renderPage(page, runAll(page)) });
     files.push({ path: 'learn/index.html', content: renderHub() });
     // The embed catalogue (/calcs/embed/, tools/learn/embed.mjs).
     files.push({ path: 'embed/index.html', content: renderEmbedPage() });

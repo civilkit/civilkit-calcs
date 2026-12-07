@@ -153,6 +153,7 @@ export function registerSheetLanguage(): void {
 
 /** Sets a model's language from its text: a sheet when the first line is the marker. */
 export function syncModelLanguage(model: monaco.editor.ITextModel): void {
-    const want = isSheetText(model.getValue()) ? SHEET_LANGUAGE : 'calcpad';
+    // A MATLAB file (wasm/matlab-blocks.ts) is plain text to the editor: it is not Calcpad.
+    const want = /\.m$/i.test(model.uri.path) ? 'plaintext' : isSheetText(model.getValue()) ? SHEET_LANGUAGE : 'calcpad';
     if (model.getLanguageId() !== want) monaco.editor.setModelLanguage(model, want);
 }

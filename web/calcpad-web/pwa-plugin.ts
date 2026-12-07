@@ -70,7 +70,7 @@ export function pwaPlugin(): Plugin {
         apply: 'build',
         configResolved(c) { outDir = resolve(c.root, c.build.outDir); },
         closeBundle() {
-            const files = walk(outDir, outDir).filter((f) => f !== 'sw.js' && !f.startsWith('whats-new/') && !f.startsWith('learn/') && !f.startsWith('embed/') && !f.startsWith('reference/') && !f.startsWith('i18n/') && f !== 'sitemap.xml' && f !== 'robots.txt' && !f.startsWith('llms') && f !== 'version.json' && !f.endsWith('.map') && !f.endsWith('.stub'));
+            const files = walk(outDir, outDir).filter((f) => f !== 'sw.js' && !f.startsWith('whats-new/') && !f.startsWith('learn/') && !f.startsWith('embed/') && !f.startsWith('reference/') && !f.startsWith('i18n/') && !f.startsWith('wasm/matlivre_wasm') && f !== 'sitemap.xml' && f !== 'robots.txt' && !f.startsWith('llms') && f !== 'version.json' && !f.endsWith('.map') && !f.endsWith('.stub'));
             // The cache name follows the content, so a rebuild at the same version still refreshes it.
             const hash = createHash('sha1');
             for (const f of files) hash.update(f).update(readFileSync(join(outDir, f)));

@@ -1,0 +1,28 @@
+"Simply supported beam: the numbers from a MATLAB block
+'A <b>#matlab</b> block computes the bending moment and deflection of a uniformly loaded beam on a grid of 61 points, prints the maxima and exports them. The Calcpad lines after the block check them against the closed-form formulas. The comment <i>% export:</i> names what the worksheet receives.
+#matlab
+L = 6;          % span, m
+w = 12;         % load, kN/m
+E = 200e9;      % Pa
+I = 8.0e-5;     % m^4
+x = linspace(0, L, 61);
+M = w*x.*(L - x)/2;                               % kN*m
+d = w*1e3*x.*(L^3 - 2*L*x.^2 + x.^3)/(24*E*I);    % m
+[Mmax, k] = max(M);
+fprintf('Maximum moment %.2f kN*m at x = %.2f m\n', Mmax, x(k));
+dmax = max(d)*1000;
+fprintf('Maximum deflection %.3f mm\n', dmax);
+% export: Mmax, dmax
+#end matlab
+"Closed-form check
+w = 12 kN/m
+L = 6 m
+E = 200 GPa
+I = 8*10^-5 m^4
+M_closed = w*L^2/8|kN*m
+d_closed = 5*w*L^4/(384*E*I)|mm
+"MATLAB block against the closed form
+M_ratio = Mmax*1kN*m/M_closed
+d_ratio = dmax*1mm/d_closed
+M_ratio
+d_ratio

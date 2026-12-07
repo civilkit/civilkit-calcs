@@ -31,6 +31,7 @@ import { hasMermaid, renderMermaid } from './sheet-mermaid';
 import { findPythonBlocks, hasPythonBlock, pythonErrors, remapErrors as remapPythonErrors, remapPage, resolvePythonLines, substitute, type BlockResult, type EngineError } from './python-blocks';
 import { BLOCK_MS, LONG_BLOCK_MS, PythonRunner } from './python-runner';
 import { askLongerLimit, mayRunPython } from './python-consent';
+import { findMatlabBlocks, hasMatlabBlock, MATLAB_BLOCK_MS, MATLAB_ENABLED, MATLAB_LONG_BLOCK_MS, maskMatlab, MatlabRunner, matlabErrors, substituteMatlab, type MlResult } from './matlab-blocks';
 import { plotlyForExport, plotlyPage, withFigureImages } from './python-plotly';
 import { panelForExport, panelPage, panelPrepare, panelSeed, rememberRun } from './python-panels';
 
@@ -523,9 +524,29 @@ export function installWasmTransport(): WasmTransport {
      * `#python` blocks run here, before the engine: each is replaced by its results (docs/python-blocks.md). Returns null for
      * a worksheet without any, which then never touches the Python runtime.
      */
+    const matlab = new MatlabRunner(base);
     const preparePython = async (request: Record<string, unknown>) => {
+        // `#matlab` blocks (VITE_MATLAB=1 builds): run first, each replaced by its results; the line map below covers both kinds of block.
+        let ml: { map: number[]; errors: EngineError[] } | null = null;
+        if (typeof request.content === 'string' && hasMatlabBlock(request.content)) {
+            const mb = findMatlabBlocks(request.content);
+            const mr: MlResult[] = [];
+            const rd = transport.resolveFile ? (path: string) => { const d = transport.resolveFile!(path); return d ? new TextDecoder().decode(d) : undefined; } : null;
+            matlab.produced.clear();
+            for (const b of mb) mr.push(await matlab.run(b, rd, transport.resolveFile ?? null));
+            // A block stopped by the time limit: offer the longer limit once per tab, then run the blocks again.
+            const slow = (r: MlResult[]) => r.some(x => x.error && /ran longer than/.test(x.error.message));
+            if (!matlab.longLimit && slow(mr) && await askLongerLimit(MATLAB_BLOCK_MS / 1000, MATLAB_LONG_BLOCK_MS / 1000, 'MATLAB')) {
+                matlab.useLongLimit();
+                mr.length = 0;
+                for (const b of mb) mr.push(await matlab.run(b, rd, transport.resolveFile ?? null));
+            }
+            const ms = substituteMatlab(request.content, mb, mr);
+            request.content = ms.content;
+            ml = { map: ms.map, errors: matlabErrors(mb, mr) };
+        }
         const content = request.content;
-        if (typeof content !== 'string' || !hasPythonBlock(content)) return null;
+        if (typeof content !== 'string' || !hasPythonBlock(content)) return ml;
         const blocks = findPythonBlocks(content);
         const signature = blocks.map(b => b.code).join('\0');
         let results: BlockResult[];
@@ -548,6 +569,11 @@ export function installWasmTransport(): WasmTransport {
         }
         const sub = substitute(content, blocks, results);
         request.content = sub.content;
+        if (ml) {
+            const back = ml.map;
+            const pe = pythonErrors(blocks, results).map(e => ({ ...e, sourceLine: (back[(e.sourceLine ?? 1) - 1] ?? (e.sourceLine ?? 1) - 1) + 1 }));
+            return { map: sub.map.map(i => back[i] ?? i), errors: [...ml.errors, ...pe] };
+        }
         return { map: sub.map, errors: pythonErrors(blocks, results) };
     };
 
@@ -560,6 +586,17 @@ export function installWasmTransport(): WasmTransport {
         }
         if (endpoint in HIGHLIGHTER_METHODS && method === 'POST') {
             if (body == null || body === '') return new Response('Invalid JSON', { status: 400 });
+            if (MATLAB_ENABLED && body.includes('#')) {
+                // The editor reads a `#matlab` block as blank lines (its code is not Calcpad); a formatter must not touch it.
+                try {
+                    const j = JSON.parse(body) as { content?: unknown };
+                    if (typeof j.content === 'string' && hasMatlabBlock(j.content)) {
+                        if (endpoint === 'prettify') return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+                        j.content = maskMatlab(j.content);
+                        body = JSON.stringify(j);
+                    }
+                } catch { /* not JSON: left as it is */ }
+            }
             const positional = endpoint === 'prettify' || endpoint === 'symbol-at-position' || endpoint === 'highlight';
             const sh = await sheetBody(body, false, !positional);
             if (sh && positional) {

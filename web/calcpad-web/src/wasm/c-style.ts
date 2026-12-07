@@ -53,14 +53,16 @@ export function replaceCStyleLine(s: string): string {
 /** A whole worksheet as opened from a file: every line, except the saved input values that
  *  follow a vertical tab (the desktop's form data), which are left as they are. */
 export function replaceCStyleOperators(text: string): string {
-    // The lines of a #python block are Python (`**`, `!=`, `&`, `%` mean what Python says): left alone.
-    let python = false;
+    // The lines of a #python block are Python (`**`, `!=`, `&`, `%` mean what Python says), and those of a #matlab block are MATLAB
+    // (`==`, `~=`, `&&` mean what MATLAB says): left alone.
+    let block = '';
     return text.split('\n').map((line) => {
-        if (python) {
-            if (/^\s*#end\s+python\s*$/i.test(line)) python = false;
+        if (block) {
+            if (new RegExp(`^\\s*#end\\s+${block}\\s*$`, 'i').test(line)) block = '';
             return line;
         }
-        if (/^\s*#python\s*$/i.test(line)) { python = true; return line; }
+        const open = /^\s*#(python|matlab)\s*$/i.exec(line);
+        if (open) { block = open[1].toLowerCase(); return line; }
         const v = line.indexOf('\u000B');
         if (v < 0) return replaceCStyleLine(line);
         return replaceCStyleLine(line.slice(0, v)) + line.slice(v);

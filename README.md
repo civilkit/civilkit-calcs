@@ -20,6 +20,13 @@ See [Importing foreign worksheets](#importing-foreign-worksheets) and the
 [converter page](https://civilkit.io/calcs/learn/mathcad-worksheet-converter/). Mathcad is a trademark of its owner;
 this project is a free alternative and is not affiliated with or endorsed by it.
 
+**Coming from MATLAB?** A sheet can hold `#matlab` blocks, so MATLAB-language code runs next to equations with units and a formatted
+report, and a `.m` file opens as a worksheet. The engine is MatLivre, an independent implementation of the language that runs in
+your browser; it is not MATLAB, is not affiliated with or endorsed by The MathWorks, and does not run Simulink, `classdef` objects or most
+toolboxes. A block that runs past 20 seconds is stopped unless you allow 120. Results are checked against known values, not
+promised identical to MATLAB's, so check anything you rely on. The limits are in the
+[guide chapter](book/src/matlab.md); the engine is in [matlivre/README.md](matlivre/README.md).
+
 ## What we changed
 
 * **Sheets:** a plain-text way to write a calculation, Markdown prose with `name: expression -> unit | note` lines, that compiles to the Calcpad language and runs on the same engine ([docs/sheet-syntax.md](docs/sheet-syntax.md)).
@@ -32,6 +39,7 @@ this project is a free alternative and is not affiliated with or endorsed by it.
 * **Plots and 3D:** 2D and 3D plots, plot galleries and animations, with Plotly charts available from Python blocks.
 * **Diagrams from text:** Mermaid diagrams drawn in the sheet, with a ribbon menu of starter diagrams for the kinds engineers use.
 * **Python blocks:** small MicroPython programs run in the page with consent, and send results back into the sheet.
+* **MATLAB blocks:** a `#matlab` ... `#end matlab` block runs MATLAB-language code in the page with the MatLivre engine, draws its figures inline (2-D as SVG, surfaces and 3-D lines as interactive Plotly charts), reads the worksheet's attached files, and sends results back into the sheet. Plain `.m` files open as worksheets, and **Save as MATLAB project** and **Save with its files (.cpz)** write the sheet back out as a folder of `.m` files or a bundle. This is an independent implementation, not MATLAB ([matlivre/](matlivre/), [guide chapter](book/src/matlab.md)). It is in the build when `VITE_MATLAB=1` is set (see Build and run).
 * **Symbolic algebra:** exact simplify, expand, factor, differentiate, integrate and solve from the Functions tab ([docs/caskit.md](docs/caskit.md)).
 * **Matrices and eigenvalues:** eigenvalues and eigenvectors of any square matrix, complex results, and `eigenvals(K; M)` for natural frequencies.
 * **Reports:** Word, Excel (with native charts), PDF through print and standalone HTML, with manual page breaks.
@@ -75,6 +83,10 @@ The upstream copyright and licence are kept in [LICENSE](LICENSE) and [NOTICE](N
 versions this work tracks are listed in NOTICE: the frontend 8.0.0-beta3-preview, the engine ported
 from commit `0cf438f`. CalcpadCE's own version is tracked there, separately from the CivilKit Calcs version.
 
+`matlivre/` is a copy of the MatLivre MATLAB-language engine by jean-knapp
+([campuslivre/matlivre](https://github.com/campuslivre/matlivre), MIT, from upstream commit `e66a9f6`) with our changes, which
+[matlivre/README.md](matlivre/README.md) lists. Its licence and copyright notice are in [matlivre/LICENSE](matlivre/LICENSE).
+
 ## Rust crates
 
 The Rust libraries are published on crates.io (0.1.0, early; the API may change between minor versions):
@@ -102,9 +114,11 @@ with `civilkit-calcs-engine = "0.1"` in `Cargo.toml`. The crates have their own 
   (`.xmcd`, `.mcdx`) into Calcpad text, with a report of what did not convert.
   See [Importing foreign worksheets](#importing-foreign-worksheets).
 * `calcpad-sheet` and `calcpad-sheet-wasm`: the sheet syntax compiler and its binding.
+* `matlivre/`: the MatLivre MATLAB-language engine and its wasm wrapper, in its own Cargo workspace (not part of the root
+  `cargo build`), built by `tools/build_matlivre.sh`.
 * `web/`: the web app. `web/calcpad-frontend` is the shared frontend, `web/calcpad-web` the page
   (Vue, Monaco), `web/e2e` the browser checks.
-* `tools/`: generators, the test runner, `build_wasm.sh`, `set_version.mjs`.
+* `tools/`: generators, the test runner, `build_wasm.sh`, `build_matlivre.sh`, `set_version.mjs`.
 * `docs/`: [DEPLOY.md](docs/DEPLOY.md), the model-bindings specification and
   [the foreign worksheet importer](docs/worksheet-import.md).
 
@@ -139,6 +153,16 @@ tools/build_wasm.sh                       # web/calcpad-web/public/wasm
 cd web && npm install && npm run build    # web/calcpad-web/dist
 npm run preview -- --port 4173            # then open http://localhost:4173/
 ```
+
+To include `#matlab` blocks (about 12 MB of wasm, loaded the first time a block runs, and left out of the offline install),
+build the module and set the flag:
+
+```sh
+tools/build_matlivre.sh                                 # web/calcpad-web/public/wasm/matlivre_wasm*
+cd web && VITE_MATLAB=1 npm run build
+```
+
+Without `VITE_MATLAB=1` the page has no MATLAB support, and the module is not needed.
 
 `npm run dev` serves the same with hot reload. The production build is static files only; it
 runs from any folder of any static host. To build for a fixed path, set the base:

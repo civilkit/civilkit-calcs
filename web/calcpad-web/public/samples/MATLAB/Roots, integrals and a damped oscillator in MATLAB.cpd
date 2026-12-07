@@ -1,0 +1,15 @@
+"Root finding, quadrature and an ODE in a MATLAB block
+'<b>fzero</b> finds a root, <b>integral</b> integrates a function, and <b>ode45</b> integrates a damped single degree of freedom oscillator, <i>x&#8243; + 0.4 x&#8242; + 4 x = 0</i>. Three results are exported.
+#matlab
+f = @(x) x.^3 - 2*x - 5;
+r = fzero(f, 2)
+A = integral(@(x) exp(-x.^2), 0, 1)
+[t, y] = ode45(@(t, y) [y(2); -4*y(1) - 0.4*y(2)], [0 10], [1; 0]);
+final = y(end, 1)
+fprintf('%d steps taken\n', numel(t));
+% export: r, A, final
+#end matlab
+"Exported values
+r
+A
+final
