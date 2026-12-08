@@ -54,7 +54,7 @@ const shot = async (page, name) => { if (shots) await page.screenshot({ path: jo
 // ---- the build: catalogues are published, and are not in the install precache
 if (dist) {
     const files = existsSync(join(dist, 'i18n')) ? readdirSync(join(dist, 'i18n')).sort() : [];
-    check(files.join(',') === 'de.json,es-ES.json,fr.json,pt-BR.json,zh-Hans.json', `the build publishes the five catalogues (${files.join(', ')})`);
+    check(files.join(',') === 'de.json,es-ES.json,fr.json,he.json,pt-BR.json,sv.json,th.json,zh-Hans.json', `the build publishes the eight catalogues (${files.join(', ')})`);
     const sw = readFileSync(join(dist, 'sw.js'), 'utf8');
     check(!/i18n\//.test(sw.split('self.addEventListener')[0]), 'the language catalogues are not in the install precache list');
     for (const f of files) {
@@ -70,7 +70,7 @@ if (dist) {
     check(await htmlLang(page) === 'en', 'the page language is en');
     const dlg = await openSettings(page);
     const options = await dlg.locator('#cprs-language-select option').allInnerTexts();
-    check(options.join('|') === 'English|Español (España) (Spanish (Spain))|Português (Brasil) (Portuguese (Brazil))|Français (French)|Deutsch (German)|简体中文 (Chinese (Simplified))', `the picker lists each language in its own name with the English name beside it (${options.join(', ')})`);
+    check(options.join('|') === 'English|Español (España) (Spanish (Spain))|Português (Brasil) (Portuguese (Brazil))|Français (French)|Deutsch (German)|简体中文 (Chinese (Simplified))|Svenska (Swedish)|ไทย (Thai)|עברית (Hebrew)', `the picker lists each language in its own name with the English name beside it (${options.join(', ')})`);
     check(!(await dlg.locator('[data-settings-section=language]').innerText()).includes('To go back to English'), 'in English the way-back hint is not needed');
     check(await dlg.locator('#cprs-language-select').inputValue() === 'en', 'the picker shows English');
     check(!(await dlg.innerText()).includes('[!!'), 'no pseudo-language text in English');
@@ -245,6 +245,21 @@ for (const [locale, want] of [['ja-JP', false], ['zh-TW', false], ['en-GB', fals
         const toast = (await page.locator('.block-toast').innerText()).replace(/\s+/g, ' ').trim();
         check(toast === 'Block gelöscht Rückgängig', `the toast is in German (${toast})`);
     }
+    await ctx.close();
+}
+
+// ---- Swedish, Thai and Hebrew (Hebrew is right to left)
+for (const [lang, tab, dir] of [['sv', 'Beräkning', 'ltr'], ['th', 'การคำนวณ', 'ltr'], ['he', 'חישוב', 'rtl']]) {
+    const { ctx, page } = await open({ locale: 'en-US' }, `?lang=${lang}`);
+    check(await htmlLang(page) === lang && await tabText(page, 'calc') === tab, `${lang}: the ribbon is translated and the page language is ${lang}`);
+    check(await page.evaluate(() => document.documentElement.dir) === dir, `${lang}: the page direction is ${dir}`);
+    if (dir === 'rtl') {
+        const ed = await page.evaluate(() => getComputedStyle(document.querySelector('.monaco-editor')).direction);
+        check(ed === 'ltr', 'Hebrew: the editor stays left to right');
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        check(over <= 1, `Hebrew: the page does not scroll sideways (${over}px)`);
+    }
+    await shot(page, `lang-${lang}`);
     await ctx.close();
 }
 

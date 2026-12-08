@@ -1,0 +1,17 @@
+/* Right-to-left languages (Hebrew): i18n/index.ts sets dir="rtl" on <html>, so labels, menus and panels flow from the right.
+   Engineering content is always left to right: the editor and its text, code, formulas, file names and numbers. */
+html[dir="rtl"] .monaco-editor,
+html[dir="rtl"] .monaco-diff-editor,
+html[dir="rtl"] .monaco-editor .view-lines,
+html[dir="rtl"] pre,
+html[dir="rtl"] code,
+html[dir="rtl"] kbd,
+html[dir="rtl"] textarea.code,
+html[dir="rtl"] [data-ltr] {
+    direction: ltr;
+}
+html[dir="rtl"] code,
+html[dir="rtl"] kbd,
+html[dir="rtl"] [data-ltr] {
+    unicode-bidi: isolate;
+}

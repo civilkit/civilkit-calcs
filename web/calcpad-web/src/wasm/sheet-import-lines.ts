@@ -2,6 +2,7 @@
 // cell's label (the text to its left, or the header above), makes the name unique in the sheet, and writes the lines an
 // "Add as input", "Add as value", "Add as table" or "Add labelled rows" produces. Plain TypeScript; the only import is the
 // cell model of the reader (with its .ts extension, so a Node check can load both).
+import { msg, msgN } from './msg.ts';
 import { a1, cellAt, displayValue, rangeA1, type Cell, type SheetData } from './sheet-import-parse.ts';
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -251,16 +252,16 @@ export interface Built {
 export function buildInput(s: SheetData, file: string, r: number, c: number, name: string, unit: string, note?: string): Built {
     const cell = cellAt(s, r, c);
     const v = cellNumber(cell);
-    if (!cell || v == null) throw new Error('Only a number can be an input.');
-    if (cell.f !== undefined) throw new Error('This cell is a formula, so it is a result and not an input. Use "Add as value".');
-    return { text: `${provenance(file, s.name, a1(r, c))}\n${inputLine(name, v, unit, note)}`, marks: [{ r, c, name }], summary: `Added input ${name}` };
+    if (!cell || v == null) throw new Error(msg('sheetImport.err.onlyNumberInput', 'Only a number can be an input.'));
+    if (cell.f !== undefined) throw new Error(msg('sheetImport.err.formulaInput', 'This cell is a formula, so it is a result and not an input. Use "Add as value".'));
+    return { text: `${provenance(file, s.name, a1(r, c))}\n${inputLine(name, v, unit, note)}`, marks: [{ r, c, name }], summary: msg('sheetImport.sum.input', 'Added input {name}', {name}) };
 }
 
 /** A single cell as a value (`name: 12.5 kN`); a formula cell gives the value stored in the file. */
 export function buildValue(s: SheetData, file: string, r: number, c: number, name: string, unit: string, note?: string): Built {
     const v = cellNumber(cellAt(s, r, c));
-    if (v == null) throw new Error('Only a number can be added as a value.');
-    return { text: `${provenance(file, s.name, a1(r, c))}\n${valueLine(name, v, unit, note)}`, marks: [{ r, c, name }], summary: `Added value ${name}` };
+    if (v == null) throw new Error(msg('sheetImport.err.onlyNumberValue', 'Only a number can be added as a value.'));
+    return { text: `${provenance(file, s.name, a1(r, c))}\n${valueLine(name, v, unit, note)}`, marks: [{ r, c, name }], summary: msg('sheetImport.sum.value', 'Added value {name}', {name}) };
 }
 
 const mdCell = (c: Cell | undefined): string => displayValue(c).replace(/\|/g, '/').replace(/[\r\n]+/g, ' ').replace(/[`<>*_\\$]/g, (m) => '\\' + m).trim();
@@ -274,7 +275,7 @@ export function buildTable(s: SheetData, file: string, rect: Rect, name: string,
     const { r0, c0, r1, c1 } = rect;
     const rows = r1 - r0 + 1;
     const cols = c1 - c0 + 1;
-    if (rows * cols > MAX_TABLE_CELLS) throw new Error(`The range has ${rows * cols} cells; a table is limited to ${MAX_TABLE_CELLS}. Select a smaller range.`);
+    if (rows * cols > MAX_TABLE_CELLS) throw new Error(msg('sheetImport.err.tableTooBig', 'The range has {cells} cells; a table is limited to {max}. Select a smaller range.', { cells: rows * cols, max: MAX_TABLE_CELLS }));
     const range = rangeA1(r0, c0, r1, c1);
     const allNum = (ra: number, rb: number) => {
         let any = false;
@@ -305,7 +306,7 @@ export function buildTable(s: SheetData, file: string, rect: Rect, name: string,
         const src = headers ? `${range} (columns: ${headers})` : range;
         markAll(bodyStart);
         const kind = body.length === 1 || cols === 1 ? 'vector' : 'matrix';
-        return { text: `${provenance(file, s.name, src)}\n${name}: ${lit}`, marks, summary: `Added ${kind} ${name} (${body.length} x ${cols})` };
+        return { text: `${provenance(file, s.name, src)}\n${name}: ${lit}`, marks, summary: msg(kind === 'vector' ? 'sheetImport.sum.vector' : 'sheetImport.sum.matrix', kind === 'vector' ? 'Added vector {name} ({rows} x {cols})' : 'Added matrix {name} ({rows} x {cols})', { name, rows: body.length, cols }) };
     }
     // Text or mixed: a pipe table. The first row is its header.
     const out: string[] = [];
@@ -314,7 +315,7 @@ export function buildTable(s: SheetData, file: string, rect: Rect, name: string,
         if (r === r0) out.push(`| ${Array.from({ length: cols }, () => '---').join(' | ')} |`);
     }
     markAll(r0);
-    return { text: `${provenance(file, s.name, range)}\n\n${out.join('\n')}\n`, marks, summary: `Added a table of text (${rows} x ${cols}), shown in the report but not used in calculations` };
+    return { text: `${provenance(file, s.name, range)}\n\n${out.join('\n')}\n`, marks, summary: msg('sheetImport.sum.textTable', 'Added a table of text ({rows} x {cols}), shown in the report but not used in calculations', {rows, cols}) };
 }
 
 /**
@@ -323,7 +324,7 @@ export function buildTable(s: SheetData, file: string, rect: Rect, name: string,
  */
 export function buildLabelled(s: SheetData, file: string, rect: Rect, used: Set<string>, asInput: boolean): Built {
     const { r0, c0, r1, c1 } = rect;
-    if (c1 - c0 < 1) throw new Error('Select at least two columns: the labels, then the values.');
+    if (c1 - c0 < 1) throw new Error(msg('sheetImport.err.twoColumns', 'Select at least two columns: the labels, then the values.'));
     const lines: string[] = [];
     const marks: Built['marks'] = [];
     let skipped = 0;
@@ -346,6 +347,6 @@ export function buildLabelled(s: SheetData, file: string, rect: Rect, used: Set<
         lines.push(asIn ? inputLine(name, v, unit, base) : valueLine(name, v, unit, base));
         marks.push({ r, c: c0 + 1, name });
     }
-    if (!lines.length) throw new Error('No row has a label and a number. Select the label column and the value column.');
-    return { text: `${provenance(file, s.name, rangeA1(r0, c0, r1, c1))}\n${lines.join('\n')}`, marks, summary: `Added ${lines.length} line${lines.length === 1 ? '' : 's'}${skipped ? `, left out ${skipped} without a number` : ''}`, skipped };
+    if (!lines.length) throw new Error(msg('sheetImport.err.noLabelledRows', 'No row has a label and a number. Select the label column and the value column.'));
+    return { text: `${provenance(file, s.name, rangeA1(r0, c0, r1, c1))}\n${lines.join('\n')}`, marks, summary: msgN('sheetImport.sum.lines', lines.length, 'Added {count} line', 'Added {count} lines') + (skipped ? msg('sheetImport.sum.leftOut', ', left out {skipped} without a number', { skipped }) : ''), skipped };
 }

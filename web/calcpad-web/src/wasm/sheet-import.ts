@@ -4,7 +4,11 @@
 // cursor (sheet-import-lines.ts), with a quiet source comment above them. The values are copied, so the sheet carries them
 // and prints without the file; formulas are not recalculated and there is no link back to the file. All cell text is put
 // in the page with textContent. The panel is not modal, so the cursor can be moved in the editor between additions.
-import { t } from '../i18n';
+import { t, td, tn } from '../i18n';
+import { useMsgTranslator } from './msg';
+import type { PluralBase } from '../i18n';
+
+useMsgTranslator(td, (key, n, params) => tn(key as PluralBase, n, params));
 import {
     cellAt, colName, displayValue, parseWorkbook, rangeA1, SPREADSHEET_EXT, type SheetData, type Workbook,
 } from './sheet-import-parse';

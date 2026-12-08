@@ -22,7 +22,7 @@
 import tokensCss from '../styles/civilkit-tokens.css?inline';
 import formCss from './form.css?inline';
 import embedCss from './embed.css?inline';
-import { t, tn } from '../i18n';
+import { setLanguage, t, tn, urlLanguage } from '../i18n';
 import { installWasmTransport } from '../wasm/transport';
 import { compileSheet, isSheetText } from '../wasm/sheet';
 import { loadManifest, sampleSource, type Sample } from '../wasm/samples';
@@ -381,6 +381,9 @@ function fail(message: string): void {
 }
 
 async function start(): Promise<void> {
+    // Only ?lang= (the embedding page's choice): an embed reads and writes no stored preference.
+    const lang = urlLanguage();
+    if (lang && lang !== 'en') await setLanguage(lang);
     if (hostMode) {
         title.textContent = t('embed.waiting');
         open.hidden = true;

@@ -112,7 +112,7 @@ export function withHelpers(code: string, read: ((path: string) => string | unde
 
 interface MlAnswer { figures?: FigureJson[]; out?: string[]; errors?: string[]; vars?: Record<string, number | { rows: number; cols: number; data: number[] }>; files?: Record<string, string> }
 
-export interface MlResult { figures?: string[]; written?: string[]; text: string; exports: { name: string; value: ExportValue }[]; error: { message: string; line: number | null } | null }
+export interface MlResult { figures?: string[]; written?: string[]; text: string; exports: { name: string; value: ExportValue }[]; error: { message: string; line: number | null; timedOut?: boolean } | null }
 
 /** A column-major matrix from the module as a Calcpad value: a scalar, a vector (one row or column) or a matrix of rows. */
 export function toExport(v: number | { rows: number; cols: number; data: number[] }): ExportValue {
@@ -195,7 +195,7 @@ export class MatlabRunner {
             const timer = setTimeout(() => {
                 if (!this.pending.delete(id)) return;
                 this.reset();
-                reject(new Error(`ran longer than ${this.timeoutMs / 1000} seconds and was stopped`));
+                reject(Object.assign(new Error(t('matlab.error.timeout', { seconds: this.timeoutMs / 1000 })), { timedOut: true }));
             }, this.timeoutMs);
             this.pending.set(id, { resolve: (a) => { clearTimeout(timer); resolve(a); }, reject: (e) => { clearTimeout(timer); reject(e); } });
             this.start().postMessage({ id, base: this.base, src, files: Object.keys(files).length ? JSON.stringify(files) : undefined });
@@ -206,7 +206,7 @@ export class MatlabRunner {
         let a: MlAnswer;
         const { code, helpers } = withHelpers(block.code, read);
         const files = attachedFiles(code, this.produced, readBytes);
-        try { a = await this.call(code, files); } catch (e) { return { text: '', exports: [], error: { message: e instanceof Error ? e.message : String(e), line: null } }; }
+        try { a = await this.call(code, files); } catch (e) { return { text: '', exports: [], error: { message: e instanceof Error ? e.message : String(e), line: null, timedOut: (e as { timedOut?: boolean })?.timedOut === true } }; }
         const figures = (a.figures ?? []).map(f => { try { return needsPlotly(f as FigureFull) ? plotlyMarkup(JSON.stringify(figurePlotly(f as FigureFull)), f.axes.find(x => x.title)?.title ?? '') : figureSvg(f); } catch { return '<p><i>A figure could not be drawn.</i></p>'; } });
         let text = (a.out ?? []).map(t => (t.endsWith('\n') ? t : `${t}\n`)).join('').trimEnd();
         const written = Object.keys(a.files ?? {});

@@ -12,6 +12,9 @@ shows in English.
 | `fr.json` | French |
 | `de.json` | German (formal address, "Sie") |
 | `zh-Hans.json` | Chinese (Simplified) |
+| `sv.json` | Swedish |
+| `th.json` | Thai (no plural forms: `_one` and `_other` carry the same text) |
+| `he.json` | Hebrew (right to left: the page takes `dir="rtl"`, the editor and code stay left to right; plural forms `_one`, `_two`, `_other`) |
 
 ## Status: machine drafts, not reviewed by a native speaker
 

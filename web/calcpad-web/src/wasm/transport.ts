@@ -536,7 +536,7 @@ export function installWasmTransport(): WasmTransport {
             matlab.produced.clear();
             for (const b of mb) mr.push(await matlab.run(b, rd, transport.resolveFile ?? null));
             // A block stopped by the time limit: offer the longer limit once per tab, then run the blocks again.
-            const slow = (r: MlResult[]) => r.some(x => x.error && /ran longer than/.test(x.error.message));
+            const slow = (r: MlResult[]) => r.some(x => x.error?.timedOut === true);
             if (!matlab.longLimit && slow(mr) && await askLongerLimit(MATLAB_BLOCK_MS / 1000, MATLAB_LONG_BLOCK_MS / 1000, 'MATLAB')) {
                 matlab.useLongLimit();
                 mr.length = 0;
@@ -558,7 +558,7 @@ export function installWasmTransport(): WasmTransport {
         if (await mayRunPython(scope, signature)) {
             results = await python.run(blocks, seed);
             // A block stopped by the time limit: offer the longer limit once per tab, then run the worksheet again.
-            const timedOut = (r: BlockResult[]) => r.some(x => x.error?.type === 'TimeoutError' && /ran longer than/.test(x.error.message));
+            const timedOut = (r: BlockResult[]) => r.some(x => x.error?.type === 'TimeoutError');
             if (!python.longLimit && timedOut(results) && await askLongerLimit(BLOCK_MS / 1000, LONG_BLOCK_MS / 1000)) {
                 python.useLongLimit();
                 results = await python.run(blocks, seed);

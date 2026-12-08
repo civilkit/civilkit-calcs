@@ -162,7 +162,7 @@ export class PythonRunner {
             if (msg === 'superseded') throw e;
             this.session = null;
             const timeout = /^timeout:/.test(msg);
-            const text = timeout ? `the script ran longer than ${blockMs / 1000} s and was stopped` : msg;
+            const text = timeout ? t('python.error.timeout', { seconds: blockMs / 1000 }) : msg;
             const done = out.length;
             while (out.length < blocks.length) {
                 const b = blocks[out.length];

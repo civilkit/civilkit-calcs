@@ -87,8 +87,9 @@ export function formulaButton(ed: monaco.editor.ICodeEditor, label = t('toFormul
     return b;
 }
 
-export function attachToFormula(ed: monaco.editor.IStandaloneCodeEditor): void {
-    ed.addAction({
+/** The "Convert selection to a formula" action. Its label is fixed when it is added, so the app adds it again after a language change. */
+export function addToFormulaAction(ed: monaco.editor.IStandaloneCodeEditor): monaco.IDisposable {
+    return ed.addAction({
         id: TO_FORMULA_ACTION,
         label: t('toFormula.action'),
         keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyE],
@@ -97,6 +98,10 @@ export function attachToFormula(ed: monaco.editor.IStandaloneCodeEditor): void {
         contextMenuOrder: 0.5,
         run: e => { convertSelectionToFormula(e); },
     });
+}
+
+/** The touch button under a selection (the action itself is addToFormulaAction). */
+export function attachToFormula(ed: monaco.editor.IStandaloneCodeEditor): void {
     if (!isTouchDevice()) return;
 
     // Touch: no hover, no context menu and no prose toolbar, so a button under the selection.

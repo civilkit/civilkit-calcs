@@ -126,7 +126,7 @@ from `calcpad-highlighter/src/snippets/snippets.json`, so a new function appears
 ## Interface languages
 
 The app's interface strings live in `web/calcpad-web/src/i18n/en.json` (the English source) and the draft catalogues in
-`web/calcpad-web/translations/<lang>.json` (Spanish, Portuguese, French, German, Chinese; machine drafts, see its README).
+`web/calcpad-web/translations/<lang>.json` (Spanish, Portuguese, French, German, Chinese, Swedish, Thai, Hebrew; machine drafts, see its README).
 The build publishes them as `i18n/<lang>.json`; they are fetched when a language is used and are not in the install precache.
 Before a release: `node tools/i18n/check.mjs` (coverage, missing and unused keys, placeholder mismatches; `--write` updates
 `en.json` after a UI string or a ribbon or setting definition changes), `node web/e2e/i18n-unit-check.mjs` (no browser), and

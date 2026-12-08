@@ -1,8 +1,10 @@
 // calcpad-rs: reading a spreadsheet file (.xlsx, .xlsm, .csv, .tsv) into plain cell values, for "Import spreadsheet".
 // Nothing is recalculated: a formula cell keeps the value the file stored for it (Excel writes one) and the formula text, so
 // the panel can show which cells are formulas. The file is untrusted: sizes are capped, the XML is scanned as text (no HTML is
-// ever built from it) and every failure is an Error with a message a person can read. Plain TypeScript with no imports, so a
+// ever built from it) and every failure is an Error with a message a person can read. Plain TypeScript whose only import is msg.ts (English until the app registers a translator), so a
 // Node check can load it (it uses only DecompressionStream and TextDecoder, which Node 22 and the browsers have).
+
+import { msg } from './msg.ts';
 
 export type CellKind = 'n' | 's' | 'b' | 'e';
 
@@ -84,14 +86,14 @@ function readZipDirectory(b: Uint8Array): Map<string, ZipEntry> {
     for (let i = b.length - 22; i >= Math.max(0, b.length - 22 - 65535); i--) {
         if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
     }
-    if (eocd < 0) throw new Error('This is not a valid .xlsx file (the zip directory is missing). It may be damaged.');
+    if (eocd < 0) throw new Error(msg('sheetImport.err.zipMissing', 'This is not a valid .xlsx file (the zip directory is missing). It may be damaged.'));
     const count = dv.getUint16(eocd + 10, true);
     let p = dv.getUint32(eocd + 16, true);
-    if (count === 0xffff || p === 0xffffffff) throw new Error('This workbook uses the zip64 format, which is not supported. Save it as .csv instead.');
+    if (count === 0xffff || p === 0xffffffff) throw new Error(msg('sheetImport.err.zip64', 'This workbook uses the zip64 format, which is not supported. Save it as .csv instead.'));
     const out = new Map<string, ZipEntry>();
     const td = new TextDecoder();
     for (let i = 0; i < count; i++) {
-        if (p + 46 > b.length || dv.getUint32(p, true) !== 0x02014b50) throw new Error('This is not a valid .xlsx file (the zip directory is damaged).');
+        if (p + 46 > b.length || dv.getUint32(p, true) !== 0x02014b50) throw new Error(msg('sheetImport.err.zipDamaged', 'This is not a valid .xlsx file (the zip directory is damaged).'));
         const flags = dv.getUint16(p + 8, true);
         const method = dv.getUint16(p + 10, true);
         const csize = dv.getUint32(p + 20, true);
@@ -108,17 +110,17 @@ function readZipDirectory(b: Uint8Array): Map<string, ZipEntry> {
 }
 
 async function inflateRaw(data: Uint8Array, limit: number): Promise<Uint8Array> {
-    if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot unzip files (no DecompressionStream). Use a current browser, or save the workbook as .csv.');
+    if (typeof DecompressionStream === 'undefined') throw new Error(msg('sheetImport.err.noUnzip', 'This browser cannot unzip files (no DecompressionStream). Use a current browser, or save the workbook as .csv.'));
     const stream = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
     const reader = stream.getReader();
     const chunks: Uint8Array[] = [];
     let total = 0;
     for (;;) {
         let r: ReadableStreamReadResult<Uint8Array>;
-        try { r = await reader.read(); } catch { throw new Error('This workbook is damaged (a part of it does not unzip).'); }
+        try { r = await reader.read(); } catch { throw new Error(msg('sheetImport.err.partUnzip', 'This workbook is damaged (a part of it does not unzip).')); }
         if (r.done) break;
         total += r.value.length;
-        if (total > limit) { await reader.cancel().catch(() => {}); throw new Error('This workbook is too large once unzipped.'); }
+        if (total > limit) { await reader.cancel().catch(() => {}); throw new Error(msg('sheetImport.err.tooLargeUnzipped', 'This workbook is too large once unzipped.')); }
         chunks.push(r.value);
     }
     const out = new Uint8Array(total);
@@ -130,16 +132,16 @@ async function inflateRaw(data: Uint8Array, limit: number): Promise<Uint8Array> 
 async function readEntry(b: Uint8Array, dir: Map<string, ZipEntry>, name: string): Promise<string | null> {
     const e = dir.get(name.toLowerCase());
     if (!e) return null;
-    if (e.flags & 1) throw new Error('This workbook is password-protected. Remove the password in the spreadsheet program and try again.');
-    if (e.usize > MAX_XML_BYTES) throw new Error('This workbook has a part that is too large to read.');
+    if (e.flags & 1) throw new Error(msg('sheetImport.err.password', 'This workbook is password-protected. Remove the password in the spreadsheet program and try again.'));
+    if (e.usize > MAX_XML_BYTES) throw new Error(msg('sheetImport.err.partTooLarge', 'This workbook has a part that is too large to read.'));
     const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
-    if (e.offset + 30 > b.length || dv.getUint32(e.offset, true) !== 0x04034b50) throw new Error('This is not a valid .xlsx file (a part is damaged).');
+    if (e.offset + 30 > b.length || dv.getUint32(e.offset, true) !== 0x04034b50) throw new Error(msg('sheetImport.err.partDamaged', 'This is not a valid .xlsx file (a part is damaged).'));
     const start = e.offset + 30 + dv.getUint16(e.offset + 26, true) + dv.getUint16(e.offset + 28, true);
     const raw = b.subarray(start, start + e.csize);
     let bytes: Uint8Array;
     if (e.method === 0) bytes = raw;
     else if (e.method === 8) bytes = await inflateRaw(raw, MAX_XML_BYTES);
-    else throw new Error('This workbook uses a zip compression that is not supported. Save it as .csv instead.');
+    else throw new Error(msg('sheetImport.err.compression', 'This workbook uses a zip compression that is not supported. Save it as .csv instead.'));
     return new TextDecoder('utf-8').decode(bytes);
 }
 
@@ -227,7 +229,7 @@ function parseSheetXml(name: string, xml: string, shared: string[], budget: { ce
             if (!cell) continue;
             if (cell.t === 's' && cell.v === '' && !hasF) continue;
             if (f !== undefined) cell.f = f;
-            if (++budget.cells > MAX_CELLS) throw new Error(`This workbook has more than ${MAX_CELLS.toLocaleString('en')} cells, which is too many to import. Save the part you need as .csv.`);
+            if (++budget.cells > MAX_CELLS) throw new Error(msg('sheetImport.err.tooManyCellsBook', 'This workbook has more than {max} cells, which is too many to import. Save the part you need as .csv.', { max: MAX_CELLS.toLocaleString() }));
             cells.set(cellKey(r, c), cell);
             if (r + 1 > nrows) nrows = r + 1;
             if (c + 1 > ncols) ncols = c + 1;
@@ -246,9 +248,9 @@ function relTarget(base: string, target: string): string {
 
 export async function parseXlsx(bytes: Uint8Array, fileName = 'workbook.xlsx'): Promise<Workbook> {
     const dir = readZipDirectory(bytes);
-    if (dir.has('encryptedpackage')) throw new Error('This workbook is password-protected. Remove the password in the spreadsheet program and try again.');
+    if (dir.has('encryptedpackage')) throw new Error(msg('sheetImport.err.password', 'This workbook is password-protected. Remove the password in the spreadsheet program and try again.'));
     const wbXml = await readEntry(bytes, dir, 'xl/workbook.xml');
-    if (wbXml == null) throw new Error('This zip file is not an Excel workbook (xl/workbook.xml is missing).');
+    if (wbXml == null) throw new Error(msg('sheetImport.err.notWorkbook', 'This zip file is not an Excel workbook (xl/workbook.xml is missing).'));
     const relsXml = (await readEntry(bytes, dir, 'xl/_rels/workbook.xml.rels')) ?? '';
     const rels = new Map<string, string>();
     for (const m of relsXml.matchAll(/<Relationship\b([^>]*?)\/?>/g)) {
@@ -269,7 +271,7 @@ export async function parseXlsx(bytes: Uint8Array, fileName = 'workbook.xlsx'): 
         if (xml == null || !/<worksheet\b/.test(xml)) continue; // a chart sheet or a missing part
         sheets.push(parseSheetXml(name, xml, shared, budget));
     }
-    if (!sheets.length) throw new Error('This workbook has no worksheets to show.');
+    if (!sheets.length) throw new Error(msg('sheetImport.err.noSheets', 'This workbook has no worksheets to show.'));
     return { fileName, sheets };
 }
 
@@ -332,7 +334,7 @@ export function textNumber(s: string, decimalComma: boolean): number | null {
 
 export function parseCsv(text: string, fileName = 'data.csv', forceDelimiter?: string): Workbook {
     if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
-    if (text.includes('\u0000')) throw new Error('This file is not text. A spreadsheet needs to be .xlsx, .csv or .tsv.');
+    if (text.includes('\u0000')) throw new Error(msg('sheetImport.err.notText', 'This file is not text. A spreadsheet needs to be .xlsx, .csv or .tsv.'));
     const d = forceDelimiter ?? (/\.tsv$/i.test(fileName) ? '\t' : detectDelimiter(text));
     const decimalComma = d !== ',';
     const cells = new Map<number, Cell>();
@@ -351,7 +353,7 @@ export function parseCsv(text: string, fileName = 'data.csv', forceDelimiter?: s
             const raw = row[c];
             if (raw.trim() === '') continue;
             any = true;
-            if (++count > MAX_CELLS) throw new Error(`This file has more than ${MAX_CELLS.toLocaleString('en')} cells, which is too many to import.`);
+            if (++count > MAX_CELLS) throw new Error(msg('sheetImport.err.tooManyCellsFile', 'This file has more than {max} cells, which is too many to import.', { max: MAX_CELLS.toLocaleString() }));
             const n = textNumber(raw, decimalComma);
             cells.set(cellKey(r, c), n != null ? { t: 'n', v: n } : { t: 's', v: raw });
             if (c + 1 > ncols) ncols = c + 1;
@@ -371,8 +373,8 @@ export function parseCsv(text: string, fileName = 'data.csv', forceDelimiter?: s
         } else field += ch;
     }
     if (field !== '' || row.length) flushRow();
-    if (q) throw new Error('This file has a quote that is never closed, so it is not a valid CSV.');
-    if (!cells.size) throw new Error('This file has no data in it.');
+    if (q) throw new Error(msg('sheetImport.err.quote', 'This file has a quote that is never closed, so it is not a valid CSV.'));
+    if (!cells.size) throw new Error(msg('sheetImport.err.noData', 'This file has no data in it.'));
     return { fileName, sheets: [{ name: fileName.replace(/\.[^.]+$/, '') || 'Data', nrows, ncols, cells }] };
 }
 
@@ -382,24 +384,24 @@ export const SPREADSHEET_EXT = /\.(xlsx|xlsm|csv|tsv)$/i;
 
 /** Reads a file by its name. Refuses what cannot be read with a message that says what to do. */
 export async function parseWorkbook(fileName: string, bytes: Uint8Array): Promise<Workbook> {
-    if (bytes.length > MAX_BYTES) throw new Error(`This file is ${(bytes.length / 1048576).toFixed(1)} MB. Files over ${MAX_BYTES / 1048576} MB are not imported; save the part you need as .csv.`);
-    if (!bytes.length) throw new Error('This file is empty.');
+    if (bytes.length > MAX_BYTES) throw new Error(msg('sheetImport.err.tooBig', 'This file is {size} MB. Files over {limit} MB are not imported; save the part you need as .csv.', { size: (bytes.length / 1048576).toFixed(1), limit: MAX_BYTES / 1048576 }));
+    if (!bytes.length) throw new Error(msg('sheetImport.err.empty', 'This file is empty.'));
     const isZip = bytes.length > 3 && bytes[0] === 0x50 && bytes[1] === 0x4b;
     const isOle = bytes.length > 8 && bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0;
     if (/\.xls$/i.test(fileName) || (isOle && !/\.(csv|tsv)$/i.test(fileName))) {
         throw new Error(isOle && /\.(xlsx|xlsm)$/i.test(fileName)
-            ? 'This workbook is password-protected or in the old .xls format. Remove the password, or save it as .xlsx or .csv, and try again.'
-            : 'The old .xls format is not read. Save the workbook as .xlsx or .csv and try again.');
+            ? msg('sheetImport.err.oleXlsx', 'This workbook is password-protected or in the old .xls format. Remove the password, or save it as .xlsx or .csv, and try again.')
+            : msg('sheetImport.err.oldXls', 'The old .xls format is not read. Save the workbook as .xlsx or .csv and try again.'));
     }
     if (/\.(xlsx|xlsm)$/i.test(fileName)) {
-        if (!isZip) throw new Error('This file is not a valid .xlsx workbook (it is not a zip file). It may be damaged or have the wrong extension.');
+        if (!isZip) throw new Error(msg('sheetImport.err.notZip', 'This file is not a valid .xlsx workbook (it is not a zip file). It may be damaged or have the wrong extension.'));
         return parseXlsx(bytes, fileName);
     }
     if (/\.(csv|tsv)$/i.test(fileName)) {
-        if (isZip) throw new Error('This file is a zip archive, not text. If it is a workbook, rename it to .xlsx.');
+        if (isZip) throw new Error(msg('sheetImport.err.zipArchive', 'This file is a zip archive, not text. If it is a workbook, rename it to .xlsx.'));
         return parseCsv(new TextDecoder('utf-8').decode(bytes), fileName);
     }
-    throw new Error('Choose a .xlsx, .xlsm, .csv or .tsv file.');
+    throw new Error(msg('sheetImport.err.chooseFile', 'Choose a .xlsx, .xlsm, .csv or .tsv file.'));
 }
 
 /** A cell's value as the grid shows it: numbers to ten significant digits, booleans as TRUE/FALSE. */

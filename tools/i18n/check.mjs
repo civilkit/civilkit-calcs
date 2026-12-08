@@ -5,7 +5,7 @@
 //   node tools/i18n/check.mjs --write     bring en.json up to date with the sources (see below), then check
 //
 // What it reads
-//   - the source code: every t('key'), tn('key', n), tHtml('key'), td('key', params, 'English') and tr('key', params, 'English')
+//   - the source code: every t('key'), tn('key', n), tHtml('key'), td('key', params, 'English') tr('key', params, 'English'), msg('key', 'English', params) and msgN('key', n, 'one', 'other', params)
 //     in web/calcpad-web/src and web/calcpad-frontend/src (*.ts, *.vue);
 //   - the data that keys are derived from: the ribbon (ribbon-data.ts, keys by ribbon-i18n.ts) and the setting definitions
 //     (types/settings.ts, pdf-settings.ts) of the Settings dialog;
@@ -48,7 +48,7 @@ const files = [...walk(webSrc), ...walk(feSrc)].filter((f) => /\.(ts|vue)$/.test
 // The translator itself and its hook quote the call forms in comments.
 const SKIP = new Set([join(webSrc, 'i18n', 'index.ts'), join(feSrc, 'i18n-hook.ts')]);
 
-const CALL = /(?<![\w$.])(tHtml|tn|td|tr|t)\(\s*(['"])((?:\\.|(?!\2)[^\\\n])*)\2/g;
+const CALL = /(?<![\w$.])(tHtml|tn|td|tr|msgN|msg|t)\(\s*(['"])((?:\\.|(?!\2)[^\\\n])*)\2/g;
 
 /** Splits the argument text after a key literal into top-level arguments, stopping at the closing parenthesis. */
 function splitArgs(text) {
@@ -114,6 +114,14 @@ for (const f of files) {
             const fb = args[1] != null ? unquote(args[1]) : null;
             if (fb === null) fail(`${where}: ${kind}('${key}') needs a literal English fallback as its third argument`);
             use(key, kind, where, fb, objectKeys(args[0]));
+        } else if (kind === 'msg') {
+            // msg('key', 'English', { params }): the English is given second, like td's third argument (wasm/msg.ts).
+            const fb = args[0] != null ? unquote(args[0]) : null;
+            if (fb === null) fail(`${where}: msg('${key}') needs a literal English text as its second argument`);
+            use(key, 'td', where, fb, objectKeys(args[1]));
+        } else if (kind === 'msgN') {
+            // msgN('key', n, 'one', 'other', { params }): a plural, so key_one and key_other.
+            use(key, 'tn', where, null, objectKeys(args[3]) ?? []);
         } else if (kind === 'tn') {
             use(key, 'tn', where, null, objectKeys(args[1]) ?? []);
         } else {
@@ -256,14 +264,16 @@ for (const f of langs) {
     for (const [k, v] of Object.entries(cat)) {
         if (k === '_meta') continue;
         if (typeof v !== 'string') { fail(`${f}: ${k} is not a string`); continue; }
-        if (!(k in en)) { fail(`${f}: ${k} is not an English key (orphan)`); continue; }
+        // A language may have plural forms English lacks (Hebrew `_two`, Arabic `_few`): they are checked against the English `_other`.
+        const extra = !(k in en) && /_(zero|two|few|many)$/.test(k) && `${k.replace(/_[a-z]+$/, '')}_other` in en;
+        const ek = extra ? `${k.replace(/_[a-z]+$/, '')}_other` : k;
+        if (!(ek in en)) { fail(`${f}: ${k} is not an English key (orphan)`); continue; }
         if (v === '') { fail(`${f}: ${k} is empty`); continue; }
-        done++;
-        byArea[area(k)].done++;
-        const pe = placeholders(en[k]).sort().join(','), pt = placeholders(v).sort().join(',');
+        if (!extra) { done++; byArea[area(k)].done++; }
+        const pe = placeholders(en[ek]).sort().join(','), pt = placeholders(v).sort().join(',');
         if (pe !== pt) fail(`${f}: ${k} has placeholders {${pt}}, English has {${pe}}`);
-        if (tags(en[k]) !== tags(v)) fail(`${f}: ${k} has different markup from the English`);
-        if (/^[a-z]*\.[\w.]*\.(label|title)$/.test(k) && v.length > en[k].length * 1.4 + 6 && en[k].length > 12) warn(`${f}: ${k} is ${Math.round((v.length / en[k].length) * 100)}% of the English length`);
+        if (tags(en[ek]) !== tags(v)) fail(`${f}: ${k} has different markup from the English`);
+        if (/^[a-z]*\.[\w.]*\.(label|title)$/.test(k) && v.length > en[ek].length * 1.4 + 6 && en[ek].length > 12) warn(`${f}: ${k} is ${Math.round((v.length / en[ek].length) * 100)}% of the English length`);
     }
     // The engine messages (msg.*) are named after their English text, which can end in a plural word (Step_cannot_be_zero): not plurals.
     for (const k of Object.keys(cat)) if (!k.startsWith('msg.') && /_(one|few|many|zero|two)$/.test(k) && !(`${k.replace(/_[a-z]+$/, '')}_other` in cat)) fail(`${f}: ${k} has no matching _other`);

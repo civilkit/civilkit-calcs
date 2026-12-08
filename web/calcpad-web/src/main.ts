@@ -56,7 +56,7 @@ import {
 import { attachQuickTyper } from './editor/quick-type';
 import { attachOperatorReplacer } from './editor/operator-replacer';
 import { attachAutoIndenter } from './editor/auto-indent';
-import { attachToFormula } from './editor/to-formula-monaco';
+import { addToFormulaAction, attachToFormula } from './editor/to-formula-monaco';
 import { registerFormattingCommands, getParseMode } from './editor/formatting-commands';
 import { looksLikeLine, sheetInsert } from './wasm/sheet-insert';
 import { insertEdit, type InsertBlock } from './wasm/sheet-blocks';
@@ -84,6 +84,7 @@ import 'calcpad-frontend/vue/styles/base.css';
 import './embed/form.css';
 import './styles/app.css';
 import './styles/editor-nav.css';
+import './styles/rtl.css';
 applyEarlyTheme();
 if (hostMode) document.documentElement.dataset.host = '1';   // CSS hides what implies the app owns the document (styles/app.css)
 mountSuiteBar();
@@ -1120,9 +1121,15 @@ async function bootstrap(): Promise<void> {
         attachQuickTyper(ed, editorBridge);
         attachOperatorReplacer(ed);
         attachToFormula(ed);
+        // Monaco fixes an action's label when it is added, so the labelled ones are added again after a language change.
+        let formulaAction = addToFormulaAction(ed);
         attachAutoIndenter(ed);
         attachProseToolbar(ed);
-        registerFormattingCommands(ed, editorBridge);
+        let formattingCommands = registerFormattingCommands(ed, editorBridge);
+        const labelled: { label: () => string; desc: monaco.editor.IActionDescriptor; handle: monaco.IDisposable }[] = [];
+        const addLabelled = (label: () => string, desc: Omit<monaco.editor.IActionDescriptor, 'label'>): void => {
+            labelled.push({ label, desc: desc as monaco.editor.IActionDescriptor, handle: ed.addAction({ ...desc, label: label() }) });
+        };
         // Ctrl/Cmd+Shift+K deletes the sheet block that holds the caret (Monaco's own binding deletes the line, which stays for other files);
         // Ctrl/Cmd+Shift+/ disables it or, on a disabled block, enables it again.
         ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyK, () => {
@@ -1141,9 +1148,8 @@ async function bootstrap(): Promise<void> {
         }, getFileContext, `lint:${group.id}`);
 
         // Focus-the-preview-to-line context action (targets this group).
-        ed.addAction({
+        addLabelled(() => t('app.action.showLine'), {
             id: 'calcpad.focusPreviewToLine',
-            label: t('app.action.showLine'),
             keybindings: isTauri || isDesktop ? [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Backquote] : [],
             contextMenuGroupId: 'navigation',
             contextMenuOrder: 1.5,
@@ -1153,9 +1159,8 @@ async function bootstrap(): Promise<void> {
         // Manual "run" - re-renders all previews, for when Auto-Run Preview is off. The
         // Ctrl+Alt+X shortcut is bound both here and at the window level (Tauri) so it fires
         // from anywhere in the app.
-        ed.addAction({
+        addLabelled(() => t('app.action.calculate'), {
             id: 'calcpad.runPreview',
-            label: t('app.action.calculate'),
             keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyMod.Alt | monaco.KeyCode.KeyX],
             contextMenuGroupId: 'navigation',
             contextMenuOrder: 1.4,
@@ -1165,9 +1170,8 @@ async function bootstrap(): Promise<void> {
         // Edit-metadata context action: open the Metadata tab for the comment at
         // the cursor, moving onto (or seeding) one when needed. Mirrors the VS
         // Code `editMetadataProperties` command.
-        ed.addAction({
+        addLabelled(() => t('app.action.editMetadata'), {
             id: 'calcpad.editMetadata',
-            label: t('app.action.editMetadata'),
             // Metadata comments are Calcpad syntax; a sheet has no place for them.
             precondition: "editorLangId != 'calcpad-sheet'",
             contextMenuGroupId: 'navigation',
@@ -1221,6 +1225,15 @@ async function bootstrap(): Promise<void> {
                 edEditor.setPosition({ lineNumber: curLine, column: model.getLineMaxColumn(curLine) });
                 focusMetadata();
             },
+        });
+        group.disposables.push({
+            dispose: onLanguageChanged(() => {
+                formulaAction.dispose();
+                formulaAction = addToFormulaAction(ed);
+                formattingCommands.dispose();
+                formattingCommands = registerFormattingCommands(ed, editorBridge);
+                for (const a of labelled) { a.handle.dispose(); a.handle = ed.addAction({ ...a.desc, label: a.label() }); }
+            }),
         });
 
         // Content changes: refresh this group's definitions cache + preview,

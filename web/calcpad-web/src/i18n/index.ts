@@ -28,8 +28,13 @@ export const LANGUAGES: readonly Language[] = [
     { code: 'fr', native: 'Français', english: 'French' },
     { code: 'de', native: 'Deutsch', english: 'German' },
     { code: 'zh-Hans', native: '简体中文', english: 'Chinese (Simplified)' },
+    { code: 'sv', native: 'Svenska', english: 'Swedish' },
+    { code: 'th', native: 'ไทย', english: 'Thai' },
+    { code: 'he', native: 'עברית', english: 'Hebrew' },
 ];
 export const PSEUDO = 'xx';
+/** Languages written right to left: the page takes dir="rtl" (the editor, the results and the code stay left to right, see styles/rtl.css). */
+const RTL = new Set(['he']);
 const STORAGE_KEY = 'calcpad-language';
 
 const source = en as Record<string, string>;
@@ -58,6 +63,9 @@ export function matchLanguage(tag: string | null | undefined, allowPseudo = fals
         case 'pt': return 'pt-BR';
         case 'fr': return 'fr';
         case 'de': return 'de';
+        case 'sv': return 'sv';
+        case 'th': return 'th';
+        case 'he': case 'iw': return 'he';
         case 'zh': return /(^|-)(hant|tw|hk|mo)(-|$)/.test(t) ? null : 'zh-Hans';
         default: return null;
     }
@@ -120,6 +128,7 @@ export async function setLanguage(lang: string, opts: { persist?: boolean } = {}
     catalogue.value = cat ?? {};
     current.value = code;
     document.documentElement.lang = code === PSEUDO ? 'en' : code;
+    document.documentElement.dir = RTL.has(code) ? 'rtl' : 'ltr';
     if (opts.persist && ok && code !== PSEUDO) store(code);
     for (const cb of listeners) cb(code);
     return ok;
@@ -129,7 +138,7 @@ export async function setLanguage(lang: string, opts: { persist?: boolean } = {}
 export async function initLanguage(): Promise<void> {
     const wanted = urlLanguage() ?? storedLanguage() ?? 'en';
     if (wanted !== 'en') await setLanguage(wanted);
-    else document.documentElement.lang = 'en';
+    else { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; }
 }
 
 /** Whether to ask the person to switch: no ?lang=, no stored choice, and a browser language we can serve. */

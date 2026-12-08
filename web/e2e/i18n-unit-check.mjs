@@ -48,6 +48,7 @@ eq(i18n.t('settings.libraries.size', { size: '9' }), 'Size: <span class="cprs-si
 // ---- language names and detection
 const m = i18n.matchLanguage;
 eq([m('es'), m('es-MX'), m('pt'), m('pt-PT'), m('fr-CA'), m('de-AT'), m('zh'), m('zh-CN'), m('zh-SG'), m('zh-Hans-CN'), m('EN-gb')], ['es-ES', 'es-ES', 'pt-BR', 'pt-BR', 'fr', 'de', 'zh-Hans', 'zh-Hans', 'zh-Hans', 'zh-Hans', 'en'], 'browser tags map to our languages');
+eq([m('sv'), m('sv-SE'), m('th'), m('th-TH'), m('he'), m('he-IL'), m('iw')], ['sv', 'sv', 'th', 'th', 'he', 'he', 'he'], 'Swedish, Thai and Hebrew browser tags map to our languages');
 eq([m('zh-TW'), m('zh-HK'), m('zh-Hant'), m('ja'), m(''), m(null), m('xx')], [null, null, null, null, null, null, null], 'Traditional Chinese, other languages and the pseudo-language are not offered');
 eq(m('xx', true), 'xx', 'the pseudo-language is reachable when asked for');
 const sug = (...t) => i18n.suggestedLanguage(t);
